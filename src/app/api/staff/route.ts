@@ -21,7 +21,7 @@ const createStaffSchema = z.object({
   orgUnitId: z.string().min(1),
   role: z.enum(['superadmin', 'staff', 'bursary']).default('staff'),
   bursaryUnit: z.enum(['Audit', 'Expenditure', 'Treasury', 'Advances', 'Final Accounts']).optional(),
-  status: z.enum(['active', 'inactive']).default('active'),
+  status: z.enum(['active', 'inactive', 'ACTIVE', 'INACTIVE']).default('ACTIVE').transform(v => v.toUpperCase() as 'ACTIVE' | 'INACTIVE'),
   password: z.string().min(8).default('Staff@1234'),
 });
 
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
     page: Number(searchParams.get('page') || 1),
     limit: Number(searchParams.get('limit') || 10),
     search: searchParams.get('search') || undefined,
-    status: (searchParams.get('status') as 'active' | 'inactive') || undefined,
+    status: (searchParams.get('status') as string) || undefined,
     sortBy: (searchParams.get('sortBy') as keyof StaffProfile) || undefined,
     sortOrder: (searchParams.get('sortOrder') as 'asc' | 'desc') || undefined,
   });

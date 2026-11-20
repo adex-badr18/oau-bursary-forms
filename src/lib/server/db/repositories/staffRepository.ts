@@ -14,11 +14,13 @@ export class MockStaffRepository implements IStaffRepository {
         s.fullName.toLowerCase().includes(q) ||
         s.email.toLowerCase().includes(q) ||
         s.staffId.toLowerCase().includes(q) ||
-        s.designation.toLowerCase().includes(q)
+        s.designation.toLowerCase().includes(q) ||
+        (s.salaryType && s.salaryType.toLowerCase().includes(q))
       );
     }
     if (params.status) {
-      list = list.filter(s => s.status === params.status);
+      const st = params.status.toUpperCase();
+      list = list.filter(s => (s.status ? s.status.toUpperCase() === st : false));
     }
 
     // Sort

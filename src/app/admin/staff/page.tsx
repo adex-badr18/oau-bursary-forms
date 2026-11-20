@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,7 @@ import {
 import type { StaffProfile, OrgUnit, StaffTitle, SalaryType, UserRole, BursaryUnit, PaginatedResponse } from '@/types';
 
 export default function AdminStaffPage() {
+  const router = useRouter();
   const [staffList, setStaffList] = useState<Omit<StaffProfile, 'passwordHash'>[]>([]);
   const [totalStaff, setTotalStaff] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -654,7 +656,7 @@ export default function AdminStaffPage() {
             <div className="relative flex-1">
               <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
               <Input
-                placeholder="Search staff by name, staff ID, email or designation..."
+                placeholder="Search staff by name, email, ID, or salary type (CONTISS, CONUASS)..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-9"
@@ -707,35 +709,46 @@ export default function AdminStaffPage() {
                     </td>
                   </tr>
                 ) : (
-                  staffList.map((staff) => (
-                    <tr key={staff.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="px-4 py-3">
-                        <div className="font-semibold text-slate-900">{staff.fullName}</div>
-                        <div className="text-slate-500 font-mono text-[11px]">{staff.email}</div>
-                      </td>
-                      <td className="px-4 py-3 font-mono font-medium text-slate-800">{staff.staffId}</td>
-                      <td className="px-4 py-3 text-slate-700">{staff.designation}</td>
-                      <td className="px-4 py-3 text-slate-600">{getUnitName(staff.orgUnitId)}</td>
-                      <td className="px-4 py-3 text-slate-600">
-                        {staff.salaryGrade} (St. {staff.salaryStep})
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge variant="outline" className="capitalize text-[10px]">
-                          {staff.role}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge
-                          variant={staff.status === 'active' ? 'default' : 'secondary'}
-                          className={`text-[10px] ${
-                            staff.status === 'active' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : ''
-                          }`}
-                        >
-                          {staff.status}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))
+                  staffList.map((staff) => {
+                    const isActive = staff.status?.toUpperCase() === 'ACTIVE';
+                    return (
+                      <tr
+                        key={staff.id}
+                        onClick={() => router.push(`/admin/staff/${staff.id}`)}
+                        className="hover:bg-indigo-50/60 cursor-pointer transition-colors group"
+                        title="Click to view staff details"
+                      >
+                        <td className="px-4 py-3">
+                          <div className="font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors">
+                            {staff.fullName}
+                          </div>
+                          <div className="text-slate-500 font-mono text-[11px]">{staff.email}</div>
+                        </td>
+                        <td className="px-4 py-3 font-mono font-medium text-slate-800">{staff.staffId}</td>
+                        <td className="px-4 py-3 text-slate-700">{staff.designation}</td>
+                        <td className="px-4 py-3 text-slate-600">{getUnitName(staff.orgUnitId)}</td>
+                        <td className="px-4 py-3 text-slate-600">
+                          {staff.salaryGrade} (St. {staff.salaryStep})
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge variant="outline" className="capitalize text-[10px]">
+                            {staff.role}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge
+                            className={`text-[10px] font-semibold uppercase ${
+                              isActive
+                                ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                : 'bg-red-100 text-red-800 border-red-200'
+                            }`}
+                          >
+                            {staff.status?.toUpperCase() || 'ACTIVE'}
+                          </Badge>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>

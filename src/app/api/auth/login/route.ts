@@ -32,8 +32,8 @@ export async function POST(request: NextRequest) {
       return apiError('Invalid email or password', 401);
     }
 
-    if (staff.status === 'inactive') {
-      return apiError('Your account is inactive. Contact the administrator.', 403);
+    if (staff.status?.toUpperCase() === 'INACTIVE') {
+      return apiError('Your account is inactive. Contact the superadmin.', 403);
     }
 
     const session: AuthSession = {

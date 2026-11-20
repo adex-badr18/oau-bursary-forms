@@ -7,19 +7,55 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Building2, Plus, Upload, Download, Search, Loader2, CheckCircle2 } from 'lucide-react';
-import type { OrgUnit, UnitType } from '@/types';
+import {
+  Building2,
+  Plus,
+  Upload,
+  Download,
+  Search,
+  Loader2,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Power,
+  Calendar,
+  Layers,
+  Hash,
+  AlertCircle,
+} from 'lucide-react';
+import type { OrgUnit, UnitType, EntityStatus } from '@/types';
 
 export default function AdminOrgUnitsPage() {
   const [units, setUnits] = useState<OrgUnit[]>([]);
+  const [totalUnits, setTotalUnits] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
   const [isLoading, setIsLoading] = useState(true);
 
-  // Single Modal
+  // Parent units list for modal dropdowns
+  const [allUnitsForParent, setAllUnitsForParent] = useState<OrgUnit[]>([]);
+
+  // Details Dialog State
+  const [selectedUnit, setSelectedUnit] = useState<OrgUnit | null>(null);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [statusUpdateLoading, setStatusUpdateLoading] = useState(false);
+  const [statusUpdateError, setStatusUpdateError] = useState('');
+
+  // Single Modal State
   const [isSingleOpen, setIsSingleOpen] = useState(false);
   const [singleLoading, setSingleLoading] = useState(false);
   const [singleError, setSingleError] = useState('');
@@ -31,23 +67,31 @@ export default function AdminOrgUnitsPage() {
     centreCode: '',
   });
 
-  // Bulk Modal
+  // Bulk Modal State
   const [isBulkOpen, setIsBulkOpen] = useState(false);
   const [bulkRows, setBulkRows] = useState<any[]>([]);
   const [bulkLoading, setBulkLoading] = useState(false);
   const [bulkResult, setBulkResult] = useState<{ inserted: number; skipped: number } | null>(null);
 
-  const loadUnits = async () => {
+  // Load paginated units
+  const loadUnits = async (page = 1) => {
     setIsLoading(true);
     try {
-      const q = new URLSearchParams();
+      const q = new URLSearchParams({
+        page: String(page),
+        limit: '10',
+      });
       if (searchTerm) q.set('search', searchTerm);
       if (typeFilter !== 'all') q.set('type', typeFilter);
+      if (statusFilter !== 'all') q.set('status', statusFilter);
 
       const res = await fetch(`/api/org-units?${q.toString()}`);
       const json = await res.json();
-      if (json.success && Array.isArray(json.data)) {
-        setUnits(json.data);
+      if (json.success && json.data) {
+        setUnits(json.data.data);
+        setTotalUnits(json.data.total);
+        setTotalPages(json.data.totalPages);
+        setCurrentPage(json.data.page);
       }
     } catch (err) {
       console.error(err);
@@ -56,9 +100,26 @@ export default function AdminOrgUnitsPage() {
     }
   };
 
+  // Fetch full unpaginated list for parent unit select options
+  const loadParentOptions = async () => {
+    try {
+      const res = await fetch('/api/org-units');
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        setAllUnitsForParent(json.data);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   useEffect(() => {
-    loadUnits();
-  }, [searchTerm, typeFilter]);
+    loadUnits(1);
+  }, [searchTerm, typeFilter, statusFilter]);
+
+  useEffect(() => {
+    loadParentOptions();
+  }, []);
 
   const handleCreateSingle = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,6 +135,7 @@ export default function AdminOrgUnitsPage() {
           code: formUnit.code.toUpperCase().trim(),
           centreCode: formUnit.centreCode.trim(),
           parentUnitId: formUnit.parentUnitId || undefined,
+          status: 'ACTIVE',
         }),
       });
       const json = await res.json();
@@ -86,7 +148,8 @@ export default function AdminOrgUnitsPage() {
           parentUnitId: '',
           centreCode: '',
         });
-        loadUnits();
+        loadUnits(1);
+        loadParentOptions();
       } else {
         setSingleError(json.error || 'Failed to create organizational unit');
       }
@@ -94,6 +157,36 @@ export default function AdminOrgUnitsPage() {
       setSingleError('Network error');
     } finally {
       setSingleLoading(false);
+    }
+  };
+
+  const handleToggleUnitStatus = async () => {
+    if (!selectedUnit) return;
+    setStatusUpdateError('');
+    setStatusUpdateLoading(true);
+
+    const isCurrentActive = selectedUnit.status?.toUpperCase() === 'ACTIVE';
+    const newStatus: EntityStatus = isCurrentActive ? 'INACTIVE' : 'ACTIVE';
+
+    try {
+      const res = await fetch(`/api/org-units/${selectedUnit.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus }),
+      });
+
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setSelectedUnit(json.data);
+        loadUnits(currentPage);
+        loadParentOptions();
+      } else {
+        setStatusUpdateError(json.error || 'Failed to update unit status');
+      }
+    } catch {
+      setStatusUpdateError('Network error while updating status');
+    } finally {
+      setStatusUpdateLoading(false);
     }
   };
 
@@ -114,7 +207,7 @@ export default function AdminOrgUnitsPage() {
           code: String(r['Code'] || r['code'] || '').toUpperCase().trim(),
           type: (r['Type'] || r['type'] || 'department').toLowerCase() as UnitType,
           centreCode: String(r['CentreCode'] || r['centreCode'] || r['Centre Code'] || '').trim(),
-          status: 'active' as const,
+          status: 'ACTIVE' as const,
         }));
         setBulkRows(mapped);
       } catch {
@@ -136,7 +229,8 @@ export default function AdminOrgUnitsPage() {
       const json = await res.json();
       if (json.success) {
         setBulkResult(json.data);
-        loadUnits();
+        loadUnits(1);
+        loadParentOptions();
       } else {
         alert(json.error || 'Bulk upload failed');
       }
@@ -159,8 +253,15 @@ export default function AdminOrgUnitsPage() {
     XLSX.writeFile(wb, 'OAU_Org_Units_Template.xlsx');
   };
 
+  const getParentUnitName = (parentId?: string) => {
+    if (!parentId) return 'None (Top-Level)';
+    const parent = allUnitsForParent.find((u) => u.id === parentId);
+    return parent ? `${parent.name} (${parent.code})` : parentId;
+  };
+
   return (
     <div className="space-y-6">
+      {/* Header and Action Buttons */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Organizational Units & Centre Codes</h1>
@@ -241,6 +342,7 @@ export default function AdminOrgUnitsPage() {
 
               {singleError && (
                 <Alert variant="destructive">
+                  <AlertCircle className="w-4 h-4" />
                   <AlertDescription>{singleError}</AlertDescription>
                 </Alert>
               )}
@@ -282,7 +384,7 @@ export default function AdminOrgUnitsPage() {
                       <SelectTrigger id="parent"><SelectValue placeholder="None" /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="none">None (Top-Level)</SelectItem>
-                        {units.filter((u) => u.type === 'faculty' || u.type === 'directorate').map((u) => (
+                        {allUnitsForParent.filter((u) => u.type === 'faculty' || u.type === 'directorate').map((u) => (
                           <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
                         ))}
                       </SelectContent>
@@ -302,14 +404,14 @@ export default function AdminOrgUnitsPage() {
         </div>
       </div>
 
-      {/* Search and Filters */}
+      {/* Search and Filters Bar */}
       <Card>
         <CardContent className="p-4">
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
               <Input
-                placeholder="Search unit by name or code..."
+                placeholder="Search unit by name, short code, or centre code (e.g. 694)..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-9"
@@ -330,11 +432,23 @@ export default function AdminOrgUnitsPage() {
                 </SelectContent>
               </Select>
             </div>
+            <div className="w-full sm:w-44">
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Filter status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  <SelectItem value="ACTIVE">Active</SelectItem>
+                  <SelectItem value="INACTIVE">Inactive</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Units Table */}
+      {/* Units Table (Decoupled from Fund Codes) */}
       <Card>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
@@ -345,45 +459,218 @@ export default function AdminOrgUnitsPage() {
                   <th className="px-4 py-3 font-semibold">Short Code</th>
                   <th className="px-4 py-3 font-semibold">Unit Type</th>
                   <th className="px-4 py-3 font-semibold">Centre Code</th>
-                  <th className="px-4 py-3 font-semibold">Fund-Centre Example</th>
                   <th className="px-4 py-3 font-semibold">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={6} className="text-center py-8 text-slate-400">
+                    <td colSpan={5} className="text-center py-8 text-slate-400">
                       <Loader2 className="w-5 h-5 mx-auto animate-spin mb-1 text-emerald-600" />
                       Loading organizational units...
                     </td>
                   </tr>
                 ) : units.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="text-center py-8 text-slate-400">
+                    <td colSpan={5} className="text-center py-8 text-slate-400">
                       No organizational units found.
                     </td>
                   </tr>
                 ) : (
-                  units.map((unit) => (
-                    <tr key={unit.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="px-4 py-3 font-medium text-slate-900">{unit.name}</td>
-                      <td className="px-4 py-3 font-mono font-semibold text-slate-700">{unit.code}</td>
-                      <td className="px-4 py-3 capitalize text-slate-600">{unit.type}</td>
-                      <td className="px-4 py-3 font-mono font-bold text-emerald-700">{unit.centreCode}</td>
-                      <td className="px-4 py-3 font-mono text-[11px] text-slate-500">01-{unit.centreCode}</td>
-                      <td className="px-4 py-3">
-                        <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200">
-                          {unit.status}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))
+                  units.map((unit) => {
+                    const isActive = unit.status?.toUpperCase() === 'ACTIVE';
+                    return (
+                      <tr
+                        key={unit.id}
+                        onClick={() => {
+                          setSelectedUnit(unit);
+                          setStatusUpdateError('');
+                          setIsDetailsOpen(true);
+                        }}
+                        className="hover:bg-emerald-50/50 cursor-pointer transition-colors group"
+                        title="Click to view details & manage status"
+                      >
+                        <td className="px-4 py-3 font-medium text-slate-900 group-hover:text-emerald-800 transition-colors">
+                          {unit.name}
+                        </td>
+                        <td className="px-4 py-3 font-mono font-semibold text-slate-700">{unit.code}</td>
+                        <td className="px-4 py-3 capitalize text-slate-600">{unit.type}</td>
+                        <td className="px-4 py-3 font-mono font-bold text-emerald-700 text-sm">{unit.centreCode}</td>
+                        <td className="px-4 py-3">
+                          <Badge
+                            className={`text-[10px] font-semibold uppercase ${
+                              isActive
+                                ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                : 'bg-red-100 text-red-800 border-red-200'
+                            }`}
+                          >
+                            {unit.status?.toUpperCase() || 'ACTIVE'}
+                          </Badge>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
           </div>
+
+          {/* Server-Side Pagination Footer */}
+          <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 text-xs text-slate-500">
+            <div>
+              Showing page <strong>{currentPage}</strong> of <strong>{totalPages}</strong> ({totalUnits} total units)
+            </div>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => loadUnits(currentPage - 1)}
+                disabled={currentPage <= 1 || isLoading}
+                className="h-8 px-2 text-xs"
+              >
+                <ChevronLeft className="w-4 h-4 mr-1" /> Prev
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => loadUnits(currentPage + 1)}
+                disabled={currentPage >= totalPages || isLoading}
+                className="h-8 px-2 text-xs"
+              >
+                Next <ChevronRight className="w-4 h-4 ml-1" />
+              </Button>
+            </div>
+          </div>
         </CardContent>
       </Card>
+
+      {/* Org Unit Details & Inactivation Dialog */}
+      <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <div className="flex items-center gap-2">
+              <Building2 className="w-5 h-5 text-emerald-600" />
+              <DialogTitle className="text-lg font-bold text-slate-900">
+                Organizational Unit Details
+              </DialogTitle>
+            </div>
+            <DialogDescription className="text-xs">
+              Institutional classification, university Centre Code, and operational status.
+            </DialogDescription>
+          </DialogHeader>
+
+          {statusUpdateError && (
+            <Alert variant="destructive">
+              <AlertCircle className="w-4 h-4" />
+              <AlertDescription>{statusUpdateError}</AlertDescription>
+            </Alert>
+          )}
+
+          {selectedUnit && (
+            <div className="space-y-4 py-2 text-xs">
+              {/* Unit Overview Card */}
+              <div className="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2.5">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">{selectedUnit.name}</h3>
+                    <p className="text-slate-500 font-mono text-[11px] mt-0.5">Code: {selectedUnit.code}</p>
+                  </div>
+                  <Badge
+                    className={`font-semibold text-[10px] uppercase ${
+                      selectedUnit.status?.toUpperCase() === 'ACTIVE'
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                        : 'bg-red-100 text-red-800 border-red-200'
+                    }`}
+                  >
+                    {selectedUnit.status?.toUpperCase() || 'ACTIVE'}
+                  </Badge>
+                </div>
+              </div>
+
+              {/* Detailed Key-Value Rows */}
+              <div className="divide-y divide-slate-100">
+                <div className="flex justify-between py-2">
+                  <span className="text-slate-500 flex items-center gap-1.5">
+                    <Hash className="w-3.5 h-3.5 text-slate-400" /> Institutional Centre Code
+                  </span>
+                  <span className="font-mono font-bold text-emerald-700 text-sm bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
+                    {selectedUnit.centreCode}
+                  </span>
+                </div>
+                <div className="flex justify-between py-2">
+                  <span className="text-slate-500 flex items-center gap-1.5">
+                    <Layers className="w-3.5 h-3.5 text-slate-400" /> Classification Type
+                  </span>
+                  <span className="capitalize font-semibold text-slate-800">{selectedUnit.type}</span>
+                </div>
+                <div className="flex justify-between py-2">
+                  <span className="text-slate-500">Parent Organizational Unit</span>
+                  <span className="font-medium text-slate-800">{getParentUnitName(selectedUnit.parentUnitId)}</span>
+                </div>
+                <div className="flex justify-between py-2">
+                  <span className="text-slate-500 flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-slate-400" /> Registered On
+                  </span>
+                  <span className="font-mono text-slate-600">
+                    {selectedUnit.createdAt ? new Date(selectedUnit.createdAt).toLocaleString() : 'System Seed'}
+                  </span>
+                </div>
+                <div className="flex justify-between py-2">
+                  <span className="text-slate-500 flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-slate-400" /> Last Updated
+                  </span>
+                  <span className="font-mono text-slate-600">
+                    {selectedUnit.updatedAt ? new Date(selectedUnit.updatedAt).toLocaleString() : '—'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Inactivation Warning / Notice */}
+              <div className={`p-3 rounded-lg border text-xs ${
+                selectedUnit.status?.toUpperCase() === 'ACTIVE'
+                  ? 'bg-amber-50/70 border-amber-200 text-amber-900'
+                  : 'bg-slate-50 border-slate-200 text-slate-700'
+              }`}>
+                {selectedUnit.status?.toUpperCase() === 'ACTIVE' ? (
+                  <p>
+                    <strong>Status Control:</strong> Marking this organizational unit as <strong>INACTIVE</strong> will disable it for new staff registrations and form processing.
+                  </p>
+                ) : (
+                  <p>
+                    <strong>Status Control:</strong> This organizational unit is currently <strong>INACTIVE</strong>. Activating it will restore its active availability across the platform.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="pt-2 flex sm:justify-between items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setIsDetailsOpen(false)}>
+              Close
+            </Button>
+            {selectedUnit && (
+              <Button
+                variant={selectedUnit.status?.toUpperCase() === 'ACTIVE' ? 'destructive' : 'default'}
+                size="sm"
+                onClick={handleToggleUnitStatus}
+                disabled={statusUpdateLoading}
+                className={
+                  selectedUnit.status?.toUpperCase() === 'ACTIVE'
+                    ? 'bg-red-600 hover:bg-red-700 text-white text-xs'
+                    : 'bg-emerald-600 hover:bg-emerald-700 text-white text-xs'
+                }
+              >
+                {statusUpdateLoading ? (
+                  <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                ) : (
+                  <Power className="w-3.5 h-3.5 mr-1.5" />
+                )}
+                {selectedUnit.status?.toUpperCase() === 'ACTIVE' ? 'Update Status to Inactive' : 'Reactivate Unit'}
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

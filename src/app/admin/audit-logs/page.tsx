@@ -6,8 +6,28 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { History, Search, Loader2, ChevronLeft, ChevronRight, ShieldAlert } from 'lucide-react';
-import type { AuditLog, AuditAction } from '@/types';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import {
+  History,
+  Search,
+  Loader2,
+  ChevronLeft,
+  ChevronRight,
+  ShieldCheck,
+  User,
+  Clock,
+  Layers,
+  Globe,
+  FileText,
+} from 'lucide-react';
+import type { AuditLog } from '@/types';
 
 export default function AdminAuditLogsPage() {
   const [logs, setLogs] = useState<AuditLog[]>([]);
@@ -17,6 +37,10 @@ export default function AdminAuditLogsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [actionFilter, setActionFilter] = useState<string>('all');
   const [isLoading, setIsLoading] = useState(true);
+
+  // Details Dialog State
+  const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
   const fetchLogs = async (page = 1) => {
     setIsLoading(true);
@@ -54,11 +78,14 @@ export default function AdminAuditLogsPage() {
     'STAFF_REGISTERED',
     'STAFF_BULK_UPLOADED',
     'STAFF_UPDATED',
+    'STAFF_STATUS_UPDATED',
     'STAFF_PASSWORD_RESET',
     'ORG_UNIT_CREATED',
     'ORG_UNIT_BULK_UPLOADED',
+    'ORG_UNIT_UPDATED',
     'EXPENSE_CODE_CREATED',
     'EXPENSE_CODE_BULK_UPLOADED',
+    'EXPENSE_CODE_UPDATED',
     'FORM_SUBMITTED',
     'FORM_STATUS_UPDATED',
     'FORM_APPROVED',
@@ -66,10 +93,11 @@ export default function AdminAuditLogsPage() {
   ];
 
   const getActionBadgeColor = (action: string) => {
-    if (action.includes('REJECTED')) return 'bg-red-100 text-red-800 border-red-200';
+    if (action.includes('REJECTED') || action.includes('DEACTIVATED')) return 'bg-red-100 text-red-800 border-red-200';
     if (action.includes('APPROVED')) return 'bg-green-100 text-green-800 border-green-200';
     if (action.includes('BULK')) return 'bg-purple-100 text-purple-800 border-purple-200';
     if (action.includes('LOGIN') || action.includes('LOGOUT')) return 'bg-blue-100 text-blue-800 border-blue-200';
+    if (action.includes('STATUS')) return 'bg-amber-100 text-amber-800 border-amber-200';
     return 'bg-slate-100 text-slate-800 border-slate-200';
   };
 
@@ -82,7 +110,7 @@ export default function AdminAuditLogsPage() {
         </p>
       </div>
 
-      {/* Filter Bar */}
+      {/* Filter and Search Bar */}
       <Card>
         <CardContent className="p-4">
           <div className="flex flex-col sm:flex-row gap-3">
@@ -100,7 +128,7 @@ export default function AdminAuditLogsPage() {
                 <SelectTrigger>
                   <SelectValue placeholder="All Actions" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="max-h-60 overflow-y-auto">
                   <SelectItem value="all">All Actions</SelectItem>
                   {actions.map((act) => (
                     <SelectItem key={act} value={act}>{act}</SelectItem>
@@ -143,7 +171,15 @@ export default function AdminAuditLogsPage() {
                   </tr>
                 ) : (
                   logs.map((log) => (
-                    <tr key={log.id} className="hover:bg-slate-50/70 transition-colors">
+                    <tr
+                      key={log.id}
+                      onClick={() => {
+                        setSelectedLog(log);
+                        setIsDetailsOpen(true);
+                      }}
+                      className="hover:bg-slate-100/70 cursor-pointer transition-colors group"
+                      title="Click to view full event inspection"
+                    >
                       <td className="px-4 py-3 font-mono text-[11px] text-slate-500 whitespace-nowrap">
                         {new Date(log.timestamp).toLocaleString()}
                       </td>
@@ -153,13 +189,15 @@ export default function AdminAuditLogsPage() {
                         </Badge>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="font-semibold text-slate-900">{log.actorName}</div>
+                        <div className="font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors">
+                          {log.actorName}
+                        </div>
                         <div className="text-slate-500 font-mono text-[10px]">{log.actorEmail} ({log.actorRole})</div>
                       </td>
                       <td className="px-4 py-3 font-mono text-[11px] text-slate-600 capitalize">
                         {log.entityType}
                       </td>
-                      <td className="px-4 py-3 font-medium text-slate-800 max-w-md">
+                      <td className="px-4 py-3 font-medium text-slate-800 max-w-md truncate">
                         {log.details}
                       </td>
                       <td className="px-4 py-3 font-mono text-[11px] text-slate-400">
@@ -200,6 +238,103 @@ export default function AdminAuditLogsPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Audit Log Details Dialog */}
+      <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-indigo-600" />
+              <DialogTitle className="text-lg font-bold text-slate-900">
+                Audit Trail Event Inspection
+              </DialogTitle>
+            </div>
+            <DialogDescription className="text-xs">
+              Cryptographically timestamped administrative and system activity record.
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedLog && (
+            <div className="space-y-4 py-2 text-xs">
+              {/* Event Badge & Timestamp Card */}
+              <div className="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <span className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block mb-1">
+                      Action Executed
+                    </span>
+                    <Badge variant="outline" className={`font-mono text-xs px-2.5 py-0.5 ${getActionBadgeColor(selectedLog.action)}`}>
+                      {selectedLog.action}
+                    </Badge>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block mb-1">
+                      Event ID
+                    </span>
+                    <span className="font-mono text-[11px] text-slate-600">{selectedLog.id}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Event Attributes */}
+              <div className="divide-y divide-slate-100">
+                <div className="flex justify-between py-2">
+                  <span className="text-slate-500 flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-slate-400" /> Exact Timestamp
+                  </span>
+                  <span className="font-mono font-medium text-slate-800">
+                    {new Date(selectedLog.timestamp).toISOString()}
+                  </span>
+                </div>
+                <div className="flex justify-between py-2">
+                  <span className="text-slate-500 flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5 text-slate-400" /> Initiator / Actor
+                  </span>
+                  <div className="text-right">
+                    <span className="font-semibold text-slate-900 block">{selectedLog.actorName}</span>
+                    <span className="font-mono text-[11px] text-slate-500">{selectedLog.actorEmail} ({selectedLog.actorRole})</span>
+                  </div>
+                </div>
+                <div className="flex justify-between py-2">
+                  <span className="text-slate-500 flex items-center gap-1.5">
+                    <Layers className="w-3.5 h-3.5 text-slate-400" /> Target Entity
+                  </span>
+                  <div className="text-right">
+                    <Badge variant="secondary" className="capitalize text-[10px] mr-1.5">
+                      {selectedLog.entityType}
+                    </Badge>
+                    <span className="font-mono text-[11px] text-slate-600">{selectedLog.entityId}</span>
+                  </div>
+                </div>
+                <div className="flex justify-between py-2">
+                  <span className="text-slate-500 flex items-center gap-1.5">
+                    <Globe className="w-3.5 h-3.5 text-slate-400" /> Client Origin IP
+                  </span>
+                  <span className="font-mono text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
+                    {selectedLog.ipAddress}
+                  </span>
+                </div>
+              </div>
+
+              {/* Event Narrative Details Box */}
+              <div className="space-y-1.5">
+                <span className="text-slate-600 font-semibold flex items-center gap-1.5">
+                  <FileText className="w-3.5 h-3.5 text-slate-500" /> Narrative Details
+                </span>
+                <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 font-mono text-xs text-slate-800 whitespace-pre-wrap leading-relaxed">
+                  {selectedLog.details}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="pt-2">
+            <Button variant="outline" size="sm" onClick={() => setIsDetailsOpen(false)}>
+              Close Inspection
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

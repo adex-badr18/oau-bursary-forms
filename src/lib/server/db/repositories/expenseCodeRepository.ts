@@ -13,8 +13,9 @@ export class MockExpenseCodeRepository implements IExpenseCodeRepository {
     if (params?.category) {
       list = list.filter(e => e.category === params.category);
     }
-    if (params?.status) {
-      list = list.filter(e => e.status === params.status);
+    if (params?.status && params.status !== 'all') {
+      const st = params.status.toUpperCase();
+      list = list.filter(e => (e.status ? e.status.toUpperCase() === st : false));
     }
 
     list.sort((a, b) => a.code.localeCompare(b.code));

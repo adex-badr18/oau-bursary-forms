@@ -1,17 +1,40 @@
-import type { OrgUnit } from '@/types';
-import type { IOrgUnitRepository } from '../interfaces';
+import type { OrgUnit, PaginatedResponse } from '@/types';
+import type { IOrgUnitRepository, ListOrgUnitParams } from '../interfaces';
 import { mockDb } from '../mock/store';
 
 export class MockOrgUnitRepository implements IOrgUnitRepository {
   async list(params?: { type?: string; status?: string; search?: string }): Promise<OrgUnit[]> {
     let list = [...mockDb.get().orgUnits];
-    if (params?.type) list = list.filter(u => u.type === params.type);
-    if (params?.status) list = list.filter(u => u.status === params.status);
+    if (params?.type && params.type !== 'all') list = list.filter(u => u.type === params.type);
+    if (params?.status && params.status !== 'all') {
+      const st = params.status.toUpperCase();
+      list = list.filter(u => (u.status ? u.status.toUpperCase() === st : false));
+    }
     if (params?.search) {
       const q = params.search.toLowerCase();
-      list = list.filter(u => u.name.toLowerCase().includes(q) || u.code.toLowerCase().includes(q));
+      list = list.filter(u =>
+        u.name.toLowerCase().includes(q) ||
+        u.code.toLowerCase().includes(q) ||
+        (u.centreCode && u.centreCode.toLowerCase().includes(q))
+      );
     }
     return list.sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  async listPaginated(params?: ListOrgUnitParams): Promise<PaginatedResponse<OrgUnit>> {
+    const list = await this.list({
+      type: params?.type,
+      status: params?.status,
+      search: params?.search,
+    });
+
+    const total = list.length;
+    const page = Math.max(1, params?.page ?? 1);
+    const limit = Math.min(100, Math.max(1, params?.limit ?? 15));
+    const totalPages = Math.ceil(total / limit);
+    const data = list.slice((page - 1) * limit, page * limit);
+
+    return { data, total, page, limit, totalPages };
   }
 
   async findById(id: string): Promise<OrgUnit | null> {

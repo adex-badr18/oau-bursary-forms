@@ -23,13 +23,16 @@ export type AuditAction =
   | 'STAFF_REGISTERED'
   | 'STAFF_BULK_UPLOADED'
   | 'STAFF_UPDATED'
+  | 'STAFF_STATUS_UPDATED'
   | 'STAFF_PASSWORD_RESET'
   | 'ORG_UNIT_CREATED'
   | 'ORG_UNIT_BULK_UPLOADED'
   | 'ORG_UNIT_UPDATED'
+  | 'ORG_UNIT_STATUS_UPDATED'
   | 'EXPENSE_CODE_CREATED'
   | 'EXPENSE_CODE_BULK_UPLOADED'
   | 'EXPENSE_CODE_UPDATED'
+  | 'EXPENSE_CODE_STATUS_UPDATED'
   | 'FORM_SUBMITTED'
   | 'FORM_PDF_PRINTED'
   | 'FORM_STATUS_UPDATED'
@@ -62,6 +65,8 @@ export interface Department {
 
 // --- Core Entities ---
 
+export type EntityStatus = 'ACTIVE' | 'INACTIVE' | 'active' | 'inactive';
+
 export interface StaffProfile {
   id: string;
   title: StaffTitle;
@@ -81,7 +86,7 @@ export interface StaffProfile {
   orgUnitId: string;
   role: UserRole;
   bursaryUnit?: BursaryUnit;
-  status: 'active' | 'inactive';
+  status: EntityStatus;
   mustChangePassword: boolean;
   passwordHash: string;
   createdAt: string;
@@ -95,7 +100,7 @@ export interface OrgUnit {
   type: UnitType;
   parentUnitId?: string;
   centreCode: string; // 3-digit e.g. "694"
-  status: 'active' | 'inactive';
+  status: EntityStatus;
   createdAt: string;
   updatedAt: string;
 }
@@ -106,7 +111,7 @@ export interface FundCode {
   name: string;
   description?: string;
   isDefault: boolean;
-  status: 'active' | 'inactive';
+  status: EntityStatus;
 }
 
 export interface ExpenseCode {
@@ -114,7 +119,7 @@ export interface ExpenseCode {
   code: string; // e.g. "210101"
   description: string;
   category: string;
-  status: 'active' | 'inactive';
+  status: EntityStatus;
   createdAt: string;
   updatedAt: string;
 }

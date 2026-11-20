@@ -9,7 +9,7 @@ const createSchema = z.object({
   type: z.enum(['faculty', 'department', 'directorate', 'division', 'unit']),
   parentUnitId: z.string().optional(),
   centreCode: z.string().min(1).max(5),
-  status: z.enum(['active', 'inactive']).default('active'),
+  status: z.enum(['active', 'inactive', 'ACTIVE', 'INACTIVE']).default('ACTIVE').transform(v => v.toUpperCase() as 'ACTIVE' | 'INACTIVE'),
 });
 
 export async function GET(request: NextRequest) {
@@ -17,6 +17,19 @@ export async function GET(request: NextRequest) {
   if (!session) return apiError('Not authenticated', 401);
 
   const { searchParams } = new URL(request.url);
+  const isPaginated = searchParams.has('page') || searchParams.has('limit');
+
+  if (isPaginated) {
+    const result = await orgUnitRepository.listPaginated({
+      page: Number(searchParams.get('page') || 1),
+      limit: Number(searchParams.get('limit') || 10),
+      type: searchParams.get('type') || undefined,
+      status: searchParams.get('status') || undefined,
+      search: searchParams.get('search') || undefined,
+    });
+    return apiSuccess(result);
+  }
+
   const units = await orgUnitRepository.list({
     type: searchParams.get('type') || undefined,
     status: searchParams.get('status') || undefined,

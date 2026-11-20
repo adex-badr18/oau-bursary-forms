@@ -7,11 +7,34 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { FileSpreadsheet, Plus, Upload, Download, Search, Loader2, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
-import type { ExpenseCode } from '@/types';
+import {
+  FileSpreadsheet,
+  Plus,
+  Upload,
+  Download,
+  Search,
+  Loader2,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Power,
+  Calendar,
+  Layers,
+  Tag,
+  AlertCircle,
+} from 'lucide-react';
+import type { ExpenseCode, EntityStatus } from '@/types';
 
 export default function AdminExpenseCodesPage() {
   const [codes, setCodes] = useState<ExpenseCode[]>([]);
@@ -20,9 +43,16 @@ export default function AdminExpenseCodesPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
   const [isLoading, setIsLoading] = useState(true);
 
-  // Single Modal
+  // Details Dialog State
+  const [selectedCode, setSelectedCode] = useState<ExpenseCode | null>(null);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [statusLoading, setStatusLoading] = useState(false);
+  const [statusError, setStatusError] = useState('');
+
+  // Single Modal State
   const [isSingleOpen, setIsSingleOpen] = useState(false);
   const [singleLoading, setSingleLoading] = useState(false);
   const [singleError, setSingleError] = useState('');
@@ -32,7 +62,7 @@ export default function AdminExpenseCodesPage() {
     category: 'Travel & Logistics',
   });
 
-  // Bulk Modal
+  // Bulk Modal State
   const [isBulkOpen, setIsBulkOpen] = useState(false);
   const [bulkRows, setBulkRows] = useState<any[]>([]);
   const [bulkLoading, setBulkLoading] = useState(false);
@@ -47,6 +77,7 @@ export default function AdminExpenseCodesPage() {
       });
       if (searchTerm) q.set('search', searchTerm);
       if (categoryFilter !== 'all') q.set('category', categoryFilter);
+      if (statusFilter !== 'all') q.set('status', statusFilter);
 
       const res = await fetch(`/api/expense-codes?${q.toString()}`);
       const json = await res.json();
@@ -65,7 +96,7 @@ export default function AdminExpenseCodesPage() {
 
   useEffect(() => {
     fetchCodes(1);
-  }, [searchTerm, categoryFilter]);
+  }, [searchTerm, categoryFilter, statusFilter]);
 
   const handleCreateSingle = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,6 +111,7 @@ export default function AdminExpenseCodesPage() {
           ...formCode,
           code: formCode.code.trim(),
           description: formCode.description.trim(),
+          status: 'ACTIVE',
         }),
       });
       const json = await res.json();
@@ -94,6 +126,35 @@ export default function AdminExpenseCodesPage() {
       setSingleError('Network error');
     } finally {
       setSingleLoading(false);
+    }
+  };
+
+  const handleToggleCodeStatus = async () => {
+    if (!selectedCode) return;
+    setStatusError('');
+    setStatusLoading(true);
+
+    const isCurrentlyActive = selectedCode.status?.toUpperCase() === 'ACTIVE';
+    const newStatus: EntityStatus = isCurrentlyActive ? 'INACTIVE' : 'ACTIVE';
+
+    try {
+      const res = await fetch(`/api/expense-codes/${selectedCode.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus }),
+      });
+
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setSelectedCode(json.data);
+        fetchCodes(currentPage);
+      } else {
+        setStatusError(json.error || 'Failed to update expense code status');
+      }
+    } catch {
+      setStatusError('Network error while updating status');
+    } finally {
+      setStatusLoading(false);
     }
   };
 
@@ -113,7 +174,7 @@ export default function AdminExpenseCodesPage() {
           code: String(r['Code'] || r['code'] || '').trim(),
           description: String(r['Description'] || r['description'] || '').trim(),
           category: String(r['Category'] || r['category'] || 'Administrative').trim(),
-          status: 'active' as const,
+          status: 'ACTIVE' as const,
         }));
         setBulkRows(mapped);
       } catch {
@@ -173,6 +234,7 @@ export default function AdminExpenseCodesPage() {
 
   return (
     <div className="space-y-6">
+      {/* Header and Action Buttons */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Standard Expense Codes Catalog</h1>
@@ -253,6 +315,7 @@ export default function AdminExpenseCodesPage() {
 
               {singleError && (
                 <Alert variant="destructive">
+                  <AlertCircle className="w-4 h-4" />
                   <AlertDescription>{singleError}</AlertDescription>
                 </Alert>
               )}
@@ -293,7 +356,7 @@ export default function AdminExpenseCodesPage() {
         </div>
       </div>
 
-      {/* Filter Bar */}
+      {/* Filter and Search Bar */}
       <Card>
         <CardContent className="p-4">
           <div className="flex flex-col sm:flex-row gap-3">
@@ -316,6 +379,18 @@ export default function AdminExpenseCodesPage() {
                   {categories.map((c) => (
                     <SelectItem key={c} value={c}>{c}</SelectItem>
                   ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="w-full sm:w-44">
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All Statuses" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  <SelectItem value="ACTIVE">Active</SelectItem>
+                  <SelectItem value="INACTIVE">Inactive</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -351,22 +426,42 @@ export default function AdminExpenseCodesPage() {
                     </td>
                   </tr>
                 ) : (
-                  codes.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="px-4 py-3 font-mono font-bold text-blue-700">{item.code}</td>
-                      <td className="px-4 py-3 font-medium text-slate-900">{item.description}</td>
-                      <td className="px-4 py-3">
-                        <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px]">
-                          {item.category}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200">
-                          {item.status}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))
+                  codes.map((item) => {
+                    const isActive = item.status?.toUpperCase() === 'ACTIVE';
+                    return (
+                      <tr
+                        key={item.id}
+                        onClick={() => {
+                          setSelectedCode(item);
+                          setStatusError('');
+                          setIsDetailsOpen(true);
+                        }}
+                        className="hover:bg-blue-50/50 cursor-pointer transition-colors group"
+                        title="Click to view details & manage status"
+                      >
+                        <td className="px-4 py-3 font-mono font-bold text-blue-700 text-sm group-hover:text-blue-900 transition-colors">
+                          {item.code}
+                        </td>
+                        <td className="px-4 py-3 font-medium text-slate-900">{item.description}</td>
+                        <td className="px-4 py-3">
+                          <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px]">
+                            {item.category}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge
+                            className={`text-[10px] font-semibold uppercase ${
+                              isActive
+                                ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                : 'bg-red-100 text-red-800 border-red-200'
+                            }`}
+                          >
+                            {item.status?.toUpperCase() || 'ACTIVE'}
+                          </Badge>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -400,6 +495,120 @@ export default function AdminExpenseCodesPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Expense Code Details Dialog */}
+      <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <div className="flex items-center gap-2">
+              <FileSpreadsheet className="w-5 h-5 text-blue-600" />
+              <DialogTitle className="text-lg font-bold text-slate-900">
+                Expense Code Details
+              </DialogTitle>
+            </div>
+            <DialogDescription className="text-xs">
+              Standard institutional expenditure classification vote code.
+            </DialogDescription>
+          </DialogHeader>
+
+          {statusError && (
+            <Alert variant="destructive">
+              <AlertCircle className="w-4 h-4" />
+              <AlertDescription>{statusError}</AlertDescription>
+            </Alert>
+          )}
+
+          {selectedCode && (
+            <div className="space-y-4 py-2 text-xs">
+              {/* Header Box */}
+              <div className="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <span className="font-mono font-bold text-lg text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded border border-blue-200">
+                      {selectedCode.code}
+                    </span>
+                    <h3 className="text-sm font-semibold text-slate-900 mt-2">{selectedCode.description}</h3>
+                  </div>
+                  <Badge
+                    className={`font-semibold text-[10px] uppercase ${
+                      selectedCode.status?.toUpperCase() === 'ACTIVE'
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                        : 'bg-red-100 text-red-800 border-red-200'
+                    }`}
+                  >
+                    {selectedCode.status?.toUpperCase() || 'ACTIVE'}
+                  </Badge>
+                </div>
+              </div>
+
+              {/* Attributes List */}
+              <div className="divide-y divide-slate-100">
+                <div className="flex justify-between py-2">
+                  <span className="text-slate-500 flex items-center gap-1.5">
+                    <Tag className="w-3.5 h-3.5 text-slate-400" /> Classification Category
+                  </span>
+                  <span className="font-medium text-slate-800 bg-slate-100 px-2 py-0.5 rounded-full">
+                    {selectedCode.category}
+                  </span>
+                </div>
+                <div className="flex justify-between py-2">
+                  <span className="text-slate-500 flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-slate-400" /> Registered On
+                  </span>
+                  <span className="font-mono text-slate-600">
+                    {selectedCode.createdAt ? new Date(selectedCode.createdAt).toLocaleString() : 'System Seed'}
+                  </span>
+                </div>
+                <div className="flex justify-between py-2">
+                  <span className="text-slate-500 flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-slate-400" /> Last Updated
+                  </span>
+                  <span className="font-mono text-slate-600">
+                    {selectedCode.updatedAt ? new Date(selectedCode.updatedAt).toLocaleString() : '—'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Form Line Items Context Notice */}
+              <div className={`p-3 rounded-lg border text-xs ${
+                selectedCode.status?.toUpperCase() === 'ACTIVE'
+                  ? 'bg-blue-50/60 border-blue-200 text-blue-900'
+                  : 'bg-slate-50 border-slate-200 text-slate-700'
+              }`}>
+                <p className="leading-relaxed">
+                  <strong>Form Line-Item Usage:</strong> Expense codes are selected on specific expenditure forms (e.g. Cash Advance). Staff select the description, the code ({selectedCode.code}) is bound automatically, and the amount is entered. Setting this code to <strong>INACTIVE</strong> hides it from the form item selector.
+                </p>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="pt-2 flex sm:justify-between items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setIsDetailsOpen(false)}>
+              Close
+            </Button>
+            {selectedCode && (
+              <Button
+                variant={selectedCode.status?.toUpperCase() === 'ACTIVE' ? 'destructive' : 'default'}
+                size="sm"
+                onClick={handleToggleCodeStatus}
+                disabled={statusLoading}
+                className={
+                  selectedCode.status?.toUpperCase() === 'ACTIVE'
+                    ? 'bg-red-600 hover:bg-red-700 text-white text-xs'
+                    : 'bg-emerald-600 hover:bg-emerald-700 text-white text-xs'
+                }
+              >
+                {statusLoading ? (
+                  <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                ) : (
+                  <Power className="w-3.5 h-3.5 mr-1.5" />
+                )}
+                {selectedCode.status?.toUpperCase() === 'ACTIVE' ? 'Update Status to Inactive' : 'Reactivate Code'}
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

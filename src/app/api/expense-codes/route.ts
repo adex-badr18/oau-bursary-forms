@@ -7,7 +7,7 @@ const createSchema = z.object({
   code: z.string().min(1),
   description: z.string().min(1),
   category: z.string().min(1),
-  status: z.enum(['active', 'inactive']).default('active'),
+  status: z.enum(['active', 'inactive', 'ACTIVE', 'INACTIVE']).default('ACTIVE').transform(v => v.toUpperCase() as 'ACTIVE' | 'INACTIVE'),
 });
 
 export async function GET(request: NextRequest) {
@@ -16,18 +16,20 @@ export async function GET(request: NextRequest) {
 
   const { searchParams } = new URL(request.url);
   const search = searchParams.get('search');
+  const isAutocomplete = searchParams.get('autocomplete') === 'true';
 
-  // Autocomplete quick search if search query is provided
-  if (search) {
+  // Autocomplete quick search if autocomplete flag is requested
+  if (search && isAutocomplete) {
     const results = await expenseCodeRepository.search(search, Number(searchParams.get('limit') || 10));
     return apiSuccess(results);
   }
 
   const result = await expenseCodeRepository.list({
     page: Number(searchParams.get('page') || 1),
-    limit: Number(searchParams.get('limit') || 20),
+    limit: Number(searchParams.get('limit') || 15),
+    search: search || undefined,
     category: searchParams.get('category') || undefined,
-    status: (searchParams.get('status') as 'active' | 'inactive') || undefined,
+    status: (searchParams.get('status') as string) || undefined,
   });
 
   return apiSuccess(result);

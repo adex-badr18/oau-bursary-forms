@@ -8,7 +8,7 @@ export interface ListStaffParams {
   page?: number;
   limit?: number;
   search?: string;
-  status?: 'active' | 'inactive';
+  status?: string;
   sortBy?: keyof StaffProfile;
   sortOrder?: 'asc' | 'desc';
 }
@@ -28,8 +28,17 @@ export interface IStaffRepository {
   existingSetsForBulk(): Promise<{ emailSet: Set<string>; staffIdSet: Set<string> }>;
 }
 
+export interface ListOrgUnitParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  type?: string;
+  status?: string;
+}
+
 export interface IOrgUnitRepository {
   list(params?: { type?: string; status?: string; search?: string }): Promise<OrgUnit[]>;
+  listPaginated(params?: ListOrgUnitParams): Promise<PaginatedResponse<OrgUnit>>;
   findById(id: string): Promise<OrgUnit | null>;
   findByCode(code: string): Promise<OrgUnit | null>;
   create(data: Omit<OrgUnit, 'id' | 'createdAt' | 'updatedAt'>): Promise<OrgUnit>;
@@ -45,7 +54,7 @@ export interface IFundCodeRepository {
 export interface ListExpenseParams {
   search?: string;
   category?: string;
-  status?: 'active' | 'inactive';
+  status?: string;
   page?: number;
   limit?: number;
 }
