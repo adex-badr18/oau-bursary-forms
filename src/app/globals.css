@@ -180,19 +180,45 @@
 
 /* Print styles */
 @media print {
-  .no-print {
+  .no-print,
+  aside,
+  nav,
+  header,
+  [data-sidebar],
+  [data-radix-popper-content-wrapper] {
     display: none !important;
   }
   
+  html,
   body {
-    background: white !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    height: auto !important;
+    min-height: auto !important;
+    overflow: visible !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 11pt !important;
+  }
+
+  /* Reset layout viewport scroll containers */
+  div,
+  main,
+  section {
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    box-shadow: none !important;
   }
   
   @page {
-    margin: 2cm;
+    margin: 1.2cm;
+    size: A4 portrait;
   }
   
   .break-inside-avoid {
+    break-inside: avoid;
     page-break-inside: avoid;
   }
 }

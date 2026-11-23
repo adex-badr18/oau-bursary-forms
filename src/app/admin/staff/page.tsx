@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,19 +24,40 @@ import {
   ChevronLeft,
   ChevronRight,
   FileSpreadsheet,
+  FilterX,
 } from 'lucide-react';
 import type { StaffProfile, OrgUnit, StaffTitle, SalaryType, UserRole, BursaryUnit, PaginatedResponse } from '@/types';
+import { useUrlFilterParams } from '@/hooks/useUrlFilterParams';
 
-export default function AdminStaffPage() {
+function AdminStaffContent() {
   const router = useRouter();
+  const { getParam, getNumberParam, updateUrlParams } = useUrlFilterParams();
+
+  const currentSearch = getParam('search', '');
+  const currentStatus = getParam('status', 'all');
+  const currentPage = getNumberParam('page', 1);
+
+  const [searchInput, setSearchInput] = useState(currentSearch);
   const [staffList, setStaffList] = useState<Omit<StaffProfile, 'passwordHash'>[]>([]);
   const [totalStaff, setTotalStaff] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
   const [orgUnits, setOrgUnits] = useState<OrgUnit[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Sync search input if URL changes externally
+  useEffect(() => {
+    setSearchInput(currentSearch);
+  }, [currentSearch]);
+
+  // Debounced search to URL
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      if (searchInput !== currentSearch) {
+        updateUrlParams({ search: searchInput }, { resetPage: true });
+      }
+    }, 350);
+    return () => clearTimeout(handler);
+  }, [searchInput, currentSearch, updateUrlParams]);
 
   // Single Register Modal State
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
@@ -93,7 +114,7 @@ export default function AdminStaffPage() {
   }, []);
 
   // Fetch Staff Paginated
-  const fetchStaff = async (page = 1, search = searchTerm, status = statusFilter) => {
+  const fetchStaff = async (page = currentPage, search = currentSearch, status = currentStatus) => {
     setIsLoading(true);
     try {
       const q = new URLSearchParams({
@@ -109,7 +130,6 @@ export default function AdminStaffPage() {
         setStaffList(json.data.data);
         setTotalStaff(json.data.total);
         setTotalPages(json.data.totalPages);
-        setCurrentPage(json.data.page);
       }
     } catch (err) {
       console.error(err);
@@ -119,8 +139,8 @@ export default function AdminStaffPage() {
   };
 
   useEffect(() => {
-    fetchStaff(1, searchTerm, statusFilter);
-  }, [searchTerm, statusFilter]);
+    fetchStaff(currentPage, currentSearch, currentStatus);
+  }, [currentPage, currentSearch, currentStatus]);
 
   // Handle Single Register Submit
   const handleRegisterSubmit = async (e: React.FormEvent) => {
@@ -355,7 +375,7 @@ export default function AdminStaffPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full 2xl:max-w-7xl 2xl:mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">University Staff Directory</h1>
@@ -500,7 +520,7 @@ export default function AdminStaffPage() {
                 <UserPlus className="w-4 h-4 mr-1.5" /> Register Staff
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="w-[95vw] sm:w-[85vw] md:w-[70vw] lg:w-[40vw] sm:max-w-none max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Register University Staff Member</DialogTitle>
                 <DialogDescription>
@@ -657,14 +677,14 @@ export default function AdminStaffPage() {
               <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
               <Input
                 placeholder="Search staff by name, email, ID, or salary type (CONTISS, CONUASS)..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
                 className="pl-9"
               />
             </div>
-            <div className="w-full sm:w-48">
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger>
+            <div className="w-full sm:w-48 flex items-center gap-2">
+              <Select value={currentStatus} onValueChange={(val) => updateUrlParams({ status: val }, { resetPage: true })}>
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Filter status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -673,6 +693,20 @@ export default function AdminStaffPage() {
                   <SelectItem value="inactive">Inactive</SelectItem>
                 </SelectContent>
               </Select>
+              {(currentSearch || currentStatus !== 'all') && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => {
+                    setSearchInput('');
+                    updateUrlParams({ search: '', status: 'all', page: 1 }, { resetPage: true });
+                  }}
+                  className="text-slate-500 hover:text-slate-800 hover:bg-slate-100 shrink-0"
+                  title="Clear filters"
+                >
+                  <FilterX className="w-4 h-4" />
+                </Button>
+              )}
             </div>
           </div>
         </CardContent>
@@ -763,7 +797,7 @@ export default function AdminStaffPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => fetchStaff(currentPage - 1)}
+                onClick={() => updateUrlParams({ page: currentPage - 1 }, { resetPage: false })}
                 disabled={currentPage <= 1 || isLoading}
                 className="h-8 px-2 text-xs"
               >
@@ -772,7 +806,7 @@ export default function AdminStaffPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => fetchStaff(currentPage + 1)}
+                onClick={() => updateUrlParams({ page: currentPage + 1 }, { resetPage: false })}
                 disabled={currentPage >= totalPages || isLoading}
                 className="h-8 px-2 text-xs"
               >
@@ -783,5 +817,20 @@ export default function AdminStaffPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function AdminStaffPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-sm text-slate-500 flex flex-col items-center justify-center">
+          <Loader2 className="w-6 h-6 animate-spin text-indigo-600 mb-2" />
+          Loading staff directory...
+        </div>
+      }
+    >
+      <AdminStaffContent />
+    </Suspense>
   );
 }

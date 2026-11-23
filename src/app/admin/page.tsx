@@ -64,7 +64,7 @@ export default function AdminDashboardPage() {
   }, []);
 
   return (
-    <div className="space-y-8">
+    <div className="w-full 2xl:max-w-7xl 2xl:mx-auto space-y-8">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">System Governance Dashboard</h1>
         <p className="text-sm text-slate-500 mt-1">

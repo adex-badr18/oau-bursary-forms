@@ -35,18 +35,27 @@ export default function AdminLoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 to-indigo-950 p-4">
       <Card className="w-full max-w-md bg-white/95 backdrop-blur shadow-2xl border-indigo-200">
-        <CardHeader className="text-center">
-          <Link href="/" className="inline-flex items-center text-sm text-gray-500 hover:text-gray-900 mb-2">
-            <ArrowLeft className="w-4 h-4 mr-1" />
-            Back to portal selection
-          </Link>
-          <div className="mx-auto w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mb-2">
-            <ShieldCheck className="w-6 h-6 text-indigo-700" />
+        <CardHeader className="text-center pb-2">
+          <div className="flex justify-start">
+            <Link href="/" className="inline-flex items-center text-xs text-gray-500 hover:text-gray-900 mb-2">
+              <ArrowLeft className="w-3.5 h-3.5 mr-1" />
+              Back to portal selection
+            </Link>
           </div>
-          <CardTitle className="text-2xl font-bold text-gray-900">Superadmin Portal</CardTitle>
-          <CardDescription>
-            Institutional directory management, organizational units & audit controls.
-          </CardDescription>
+          <div className="flex flex-col items-center">
+            <img
+              src="/oau-crest.png"
+              alt="OAU Crest"
+              className="w-16 h-auto object-contain mb-2 drop-shadow-sm"
+            />
+            <span className="text-[11px] font-bold tracking-wider uppercase text-indigo-900 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-200 mb-1">
+              Obafemi Awolowo University
+            </span>
+            <CardTitle className="text-xl font-bold text-gray-900">Superadmin Portal</CardTitle>
+            <CardDescription className="text-xs text-gray-500 mt-1">
+              Institutional directory management, organizational units & audit controls.
+            </CardDescription>
+          </div>
         </CardHeader>
         <CardContent>
           {error && (

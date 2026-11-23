@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import * as XLSX from 'xlsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -33,18 +33,39 @@ import {
   Layers,
   Tag,
   AlertCircle,
+  FilterX,
 } from 'lucide-react';
 import type { ExpenseCode, EntityStatus } from '@/types';
+import { useUrlFilterParams } from '@/hooks/useUrlFilterParams';
 
-export default function AdminExpenseCodesPage() {
+function AdminExpenseCodesContent() {
+  const { getParam, getNumberParam, updateUrlParams } = useUrlFilterParams();
+
+  const currentSearch = getParam('search', '');
+  const currentCategory = getParam('category', 'all');
+  const currentStatus = getParam('status', 'all');
+  const currentPage = getNumberParam('page', 1);
+
+  const [searchInput, setSearchInput] = useState(currentSearch);
   const [codes, setCodes] = useState<ExpenseCode[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
   const [isLoading, setIsLoading] = useState(true);
+
+  // Sync search input if URL changes externally
+  useEffect(() => {
+    setSearchInput(currentSearch);
+  }, [currentSearch]);
+
+  // Debounced search to URL
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      if (searchInput !== currentSearch) {
+        updateUrlParams({ search: searchInput }, { resetPage: true });
+      }
+    }, 350);
+    return () => clearTimeout(handler);
+  }, [searchInput, currentSearch, updateUrlParams]);
 
   // Details Dialog State
   const [selectedCode, setSelectedCode] = useState<ExpenseCode | null>(null);
@@ -68,16 +89,21 @@ export default function AdminExpenseCodesPage() {
   const [bulkLoading, setBulkLoading] = useState(false);
   const [bulkResult, setBulkResult] = useState<{ inserted: number; skipped: number } | null>(null);
 
-  const fetchCodes = async (page = 1) => {
+  const fetchCodes = async (
+    page = currentPage,
+    search = currentSearch,
+    category = currentCategory,
+    status = currentStatus
+  ) => {
     setIsLoading(true);
     try {
       const q = new URLSearchParams({
         page: String(page),
         limit: '15',
       });
-      if (searchTerm) q.set('search', searchTerm);
-      if (categoryFilter !== 'all') q.set('category', categoryFilter);
-      if (statusFilter !== 'all') q.set('status', statusFilter);
+      if (search) q.set('search', search);
+      if (category !== 'all') q.set('category', category);
+      if (status !== 'all') q.set('status', status);
 
       const res = await fetch(`/api/expense-codes?${q.toString()}`);
       const json = await res.json();
@@ -85,7 +111,6 @@ export default function AdminExpenseCodesPage() {
         setCodes(json.data.data);
         setTotal(json.data.total);
         setTotalPages(json.data.totalPages);
-        setCurrentPage(json.data.page);
       }
     } catch (err) {
       console.error(err);
@@ -95,8 +120,8 @@ export default function AdminExpenseCodesPage() {
   };
 
   useEffect(() => {
-    fetchCodes(1);
-  }, [searchTerm, categoryFilter, statusFilter]);
+    fetchCodes(currentPage, currentSearch, currentCategory, currentStatus);
+  }, [currentPage, currentSearch, currentCategory, currentStatus]);
 
   const handleCreateSingle = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -233,7 +258,7 @@ export default function AdminExpenseCodesPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="w-full 2xl:max-w-7xl 2xl:mx-auto space-y-6">
       {/* Header and Action Buttons */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -364,13 +389,13 @@ export default function AdminExpenseCodesPage() {
               <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
               <Input
                 placeholder="Search by code (e.g. 210101) or description..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
                 className="pl-9"
               />
             </div>
             <div className="w-full sm:w-56">
-              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <Select value={currentCategory} onValueChange={(val) => updateUrlParams({ category: val }, { resetPage: true })}>
                 <SelectTrigger>
                   <SelectValue placeholder="All Categories" />
                 </SelectTrigger>
@@ -382,9 +407,9 @@ export default function AdminExpenseCodesPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="w-full sm:w-44">
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger>
+            <div className="w-full sm:w-44 flex items-center gap-2">
+              <Select value={currentStatus} onValueChange={(val) => updateUrlParams({ status: val }, { resetPage: true })}>
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="All Statuses" />
                 </SelectTrigger>
                 <SelectContent>
@@ -393,6 +418,20 @@ export default function AdminExpenseCodesPage() {
                   <SelectItem value="INACTIVE">Inactive</SelectItem>
                 </SelectContent>
               </Select>
+              {(currentSearch || currentCategory !== 'all' || currentStatus !== 'all') && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => {
+                    setSearchInput('');
+                    updateUrlParams({ search: '', category: 'all', status: 'all', page: 1 }, { resetPage: true });
+                  }}
+                  className="text-slate-500 hover:text-slate-800 hover:bg-slate-100 shrink-0"
+                  title="Clear filters"
+                >
+                  <FilterX className="w-4 h-4" />
+                </Button>
+              )}
             </div>
           </div>
         </CardContent>
@@ -476,7 +515,7 @@ export default function AdminExpenseCodesPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => fetchCodes(currentPage - 1)}
+                onClick={() => updateUrlParams({ page: currentPage - 1 }, { resetPage: false })}
                 disabled={currentPage <= 1 || isLoading}
                 className="h-8 px-2 text-xs"
               >
@@ -485,7 +524,7 @@ export default function AdminExpenseCodesPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => fetchCodes(currentPage + 1)}
+                onClick={() => updateUrlParams({ page: currentPage + 1 }, { resetPage: false })}
                 disabled={currentPage >= totalPages || isLoading}
                 className="h-8 px-2 text-xs"
               >
@@ -610,5 +649,20 @@ export default function AdminExpenseCodesPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function AdminExpenseCodesPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-sm text-slate-500 flex flex-col items-center justify-center">
+          <Loader2 className="w-6 h-6 animate-spin text-indigo-600 mb-2" />
+          Loading expense codes catalog...
+        </div>
+      }
+    >
+      <AdminExpenseCodesContent />
+    </Suspense>
   );
 }

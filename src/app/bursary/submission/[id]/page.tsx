@@ -28,6 +28,7 @@ import {
   Hash,
 } from 'lucide-react';
 import { format } from 'date-fns';
+import { PrintableFormHeader } from '@/components/shared/PrintableFormHeader';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from 'sonner';
 import type { FormSubmission, SubmissionStatus } from '@/types';
@@ -184,7 +185,7 @@ export default function BursarySubmissionDetailPage() {
 
   if (!submission) {
     return (
-      <div className="max-w-4xl mx-auto py-12">
+      <div className="w-full 2xl:max-w-4xl 2xl:mx-auto py-12">
         <Card>
           <CardContent className="text-center py-12">
             <p className="text-gray-500 mb-4">Submission not found</p>
@@ -202,7 +203,7 @@ export default function BursarySubmissionDetailPage() {
   const fundCentreCode = submission.formattedFundCentreCode || (submission.fundCode && submission.centreCode ? `${submission.fundCode}-${submission.centreCode}` : '01-694');
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
+    <div className="w-full 2xl:max-w-6xl 2xl:mx-auto space-y-6 print:space-y-4 print:p-0">
       {/* Top Nav Breadcrumb */}
       <div className="no-print flex items-center justify-between">
         <Link
@@ -219,36 +220,23 @@ export default function BursarySubmissionDetailPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 print:block">
         {/* Main 2-Column Content */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Header Card */}
-          <Card className="border-slate-200 shadow-sm">
-            <CardHeader className="pb-3 border-b border-slate-100">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold border border-blue-100">
-                      REF: {submission.referenceNumber}
-                    </span>
-                    <span className="font-mono text-xs px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold border border-indigo-100">
-                      {fundCentreCode}
-                    </span>
-                  </div>
-                  <CardTitle className="text-xl font-bold mt-2 text-slate-900">
-                    {formTypeLabels[submission.formType] || submission.formType}
-                  </CardTitle>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Submitted on {new Date(submission.submittedDate).toLocaleString()}
-                  </p>
-                </div>
-                <Badge className={`text-xs px-3 py-1 font-semibold ${statusColors[submission.status] || ''}`}>
-                  {submission.status}
-                </Badge>
-              </div>
-            </CardHeader>
+        <div className="lg:col-span-2 space-y-6 print:w-full print:space-y-4">
+          {/* Official Printable Header */}
+          <Card className="border-slate-200 shadow-sm print:border-none print:shadow-none">
+            <CardContent className="pt-6">
+              <PrintableFormHeader
+                referenceNumber={submission.referenceNumber}
+                formTypeTitle={formTypeLabels[submission.formType] || submission.formType}
+                submittedDate={submission.submittedDate}
+                fundCentreCode={fundCentreCode}
+                department={submission.department}
+                applicantName={staffName}
+                status={submission.status}
+                statusColorClass={statusColors[submission.status]}
+              />
 
-            <CardContent className="pt-4 space-y-4">
               {/* Section A: Verified Staff & Accounting Snapshot */}
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">

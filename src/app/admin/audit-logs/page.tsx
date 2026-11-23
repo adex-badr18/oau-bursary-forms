@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,31 +26,52 @@ import {
   Layers,
   Globe,
   FileText,
+  FilterX,
 } from 'lucide-react';
 import type { AuditLog } from '@/types';
+import { useUrlFilterParams } from '@/hooks/useUrlFilterParams';
 
-export default function AdminAuditLogsPage() {
+function AdminAuditLogsContent() {
+  const { getParam, getNumberParam, updateUrlParams } = useUrlFilterParams();
+
+  const currentSearch = getParam('search', '');
+  const currentAction = getParam('action', 'all');
+  const currentPage = getNumberParam('page', 1);
+
+  const [searchInput, setSearchInput] = useState(currentSearch);
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [actionFilter, setActionFilter] = useState<string>('all');
   const [isLoading, setIsLoading] = useState(true);
 
   // Details Dialog State
   const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
-  const fetchLogs = async (page = 1) => {
+  // Sync search input if URL changes externally
+  useEffect(() => {
+    setSearchInput(currentSearch);
+  }, [currentSearch]);
+
+  // Debounced search to URL
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      if (searchInput !== currentSearch) {
+        updateUrlParams({ search: searchInput }, { resetPage: true });
+      }
+    }, 350);
+    return () => clearTimeout(handler);
+  }, [searchInput, currentSearch, updateUrlParams]);
+
+  const fetchLogs = async (page = currentPage, search = currentSearch, action = currentAction) => {
     setIsLoading(true);
     try {
       const q = new URLSearchParams({
         page: String(page),
         limit: '20',
       });
-      if (searchTerm) q.set('search', searchTerm);
-      if (actionFilter !== 'all') q.set('action', actionFilter);
+      if (search) q.set('search', search);
+      if (action !== 'all') q.set('action', action);
 
       const res = await fetch(`/api/audit-logs?${q.toString()}`);
       const json = await res.json();
@@ -58,7 +79,6 @@ export default function AdminAuditLogsPage() {
         setLogs(json.data.data);
         setTotal(json.data.total);
         setTotalPages(json.data.totalPages);
-        setCurrentPage(json.data.page);
       }
     } catch (err) {
       console.error(err);
@@ -68,8 +88,8 @@ export default function AdminAuditLogsPage() {
   };
 
   useEffect(() => {
-    fetchLogs(1);
-  }, [searchTerm, actionFilter]);
+    fetchLogs(currentPage, currentSearch, currentAction);
+  }, [currentPage, currentSearch, currentAction]);
 
   const actions = [
     'USER_LOGIN',
@@ -102,7 +122,7 @@ export default function AdminAuditLogsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full 2xl:max-w-7xl 2xl:mx-auto space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">Site-Wide Security & Audit Trail</h1>
         <p className="text-sm text-slate-500">
@@ -118,14 +138,14 @@ export default function AdminAuditLogsPage() {
               <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
               <Input
                 placeholder="Search audit trail by actor, email, keyword or details..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
                 className="pl-9"
               />
             </div>
-            <div className="w-full sm:w-64">
-              <Select value={actionFilter} onValueChange={setActionFilter}>
-                <SelectTrigger>
+            <div className="w-full sm:w-64 flex items-center gap-2">
+              <Select value={currentAction} onValueChange={(val) => updateUrlParams({ action: val }, { resetPage: true })}>
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="All Actions" />
                 </SelectTrigger>
                 <SelectContent className="max-h-60 overflow-y-auto">
@@ -135,6 +155,20 @@ export default function AdminAuditLogsPage() {
                   ))}
                 </SelectContent>
               </Select>
+              {(currentSearch || currentAction !== 'all') && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => {
+                    setSearchInput('');
+                    updateUrlParams({ search: '', action: 'all', page: 1 }, { resetPage: true });
+                  }}
+                  className="text-slate-500 hover:text-slate-800 hover:bg-slate-100 shrink-0"
+                  title="Clear filters"
+                >
+                  <FilterX className="w-4 h-4" />
+                </Button>
+              )}
             </div>
           </div>
         </CardContent>
@@ -219,7 +253,7 @@ export default function AdminAuditLogsPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => fetchLogs(currentPage - 1)}
+                onClick={() => updateUrlParams({ page: currentPage - 1 }, { resetPage: false })}
                 disabled={currentPage <= 1 || isLoading}
                 className="h-8 px-2 text-xs"
               >
@@ -228,7 +262,7 @@ export default function AdminAuditLogsPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => fetchLogs(currentPage + 1)}
+                onClick={() => updateUrlParams({ page: currentPage + 1 }, { resetPage: false })}
                 disabled={currentPage >= totalPages || isLoading}
                 className="h-8 px-2 text-xs"
               >
@@ -336,5 +370,20 @@ export default function AdminAuditLogsPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function AdminAuditLogsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-sm text-slate-500 flex flex-col items-center justify-center">
+          <Loader2 className="w-6 h-6 animate-spin text-indigo-600 mb-2" />
+          Loading security audit logs...
+        </div>
+      }
+    >
+      <AdminAuditLogsContent />
+    </Suspense>
   );
 }

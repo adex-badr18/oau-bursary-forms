@@ -282,7 +282,7 @@ export default function StaffDetailsPage({ params }: PageProps) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="w-full 2xl:max-w-7xl 2xl:mx-auto space-y-6">
       {/* Breadcrumb & Navigation */}
       <div className="flex items-center justify-between">
         <Link
@@ -542,7 +542,7 @@ export default function StaffDetailsPage({ params }: PageProps) {
 
       {/* Edit Staff Information Modal */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="w-[95vw] sm:w-[85vw] md:w-[70vw] lg:w-[40vw] sm:max-w-none max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit Staff Member Information</DialogTitle>
             <DialogDescription>

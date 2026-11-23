@@ -12,3 +12,49 @@ export function formatCurrency(amount: number, currency: string = 'NGN'): string
     minimumFractionDigits: 2,
   }).format(amount);
 }
+
+export function getAvailableFormsPath(role?: string): string {
+  if (role === 'superadmin') return '/admin/forms';
+  if (role === 'bursary') return '/bursary/forms';
+  return '/department/dashboard';
+}
+
+export interface PortalRoutes {
+  portal: 'admin' | 'bursary' | 'department';
+  portalPrefix: string;
+  availableFormsPath: string;
+  submissionsPath: string;
+  submissionSuccessPath: string;
+  formBasePath: string;
+}
+
+export function getPortalRoutes(pathname: string): PortalRoutes {
+  if (pathname.startsWith('/admin')) {
+    return {
+      portal: 'admin',
+      portalPrefix: '/admin',
+      availableFormsPath: '/admin/forms',
+      submissionsPath: '/bursary/submissions',
+      submissionSuccessPath: '/admin/submission-success',
+      formBasePath: '/admin/forms',
+    };
+  }
+  if (pathname.startsWith('/bursary')) {
+    return {
+      portal: 'bursary',
+      portalPrefix: '/bursary',
+      availableFormsPath: '/bursary/forms',
+      submissionsPath: '/bursary/submissions',
+      submissionSuccessPath: '/bursary/submission-success',
+      formBasePath: '/bursary/forms',
+    };
+  }
+  return {
+    portal: 'department',
+    portalPrefix: '/department',
+    availableFormsPath: '/department/dashboard',
+    submissionsPath: '/department/submissions',
+    submissionSuccessPath: '/department/submission-success',
+    formBasePath: '/department/forms',
+  };
+}

@@ -29,9 +29,9 @@ export function ProtectedRoute({ children, allowedRole, allowedRoles }: Protecte
     if (roles.includes(role)) return true;
     // Bursary routes also permit superadmin
     if (roles.includes('bursary') && role === 'superadmin') return true;
-    // Department routes permit staff
-    if (roles.includes('department') && role === 'staff') return true;
-    if (roles.includes('staff') && role === 'department') return true;
+    // Department and staff form routes permit superadmin and bursary officers
+    if (roles.includes('department') && (role === 'staff' || role === 'superadmin' || role === 'bursary')) return true;
+    if (roles.includes('staff') && (role === 'department' || role === 'superadmin' || role === 'bursary')) return true;
     return false;
   };
 

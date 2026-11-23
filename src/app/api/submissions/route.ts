@@ -74,40 +74,75 @@ export async function POST(request: NextRequest) {
 
   const { formType, submittedByEmail, fundCode, formData, supportingDocuments } = parsed.data;
 
-  const staff = await staffRepository.findByEmail(submittedByEmail);
-  if (!staff) return apiError('Staff member not found for submitted email', 404);
+  let staff = await staffRepository.findByEmail(submittedByEmail);
+  if (!staff && session.staffId) {
+    staff = await staffRepository.findById(session.staffId);
+  }
+  if (!staff && session.email) {
+    staff = await staffRepository.findByEmail(session.email);
+  }
 
-  const orgUnit = await orgUnitRepository.findById(staff.orgUnitId);
-  if (!orgUnit) return apiError('Organizational unit not found', 404);
+  let snapshot: StaffSnapshot;
+  let departmentName: string;
+  let departmentId: string;
+  let centreCode: string;
 
-  const snapshot: StaffSnapshot = {
-    staffId: staff.staffId,
-    title: staff.title,
-    fullName: staff.fullName,
-    designation: staff.designation,
-    nin: staff.nin,
-    phone: staff.phone,
-    email: staff.email,
-    salaryType: staff.salaryType,
-    salaryGrade: staff.salaryGrade,
-    salaryLevel: staff.salaryLevel,
-    salaryStep: staff.salaryStep,
-    department: orgUnit.name,
-    departmentId: orgUnit.id,
-    centreCode: orgUnit.centreCode,
-  };
+  if (staff) {
+    const orgUnit = await orgUnitRepository.findById(staff.orgUnitId);
+    departmentName = orgUnit?.name || 'Central Administration';
+    departmentId = orgUnit?.id || 'org-bursary-dir';
+    centreCode = orgUnit?.centreCode || '160';
+
+    snapshot = {
+      staffId: staff.staffId,
+      title: staff.title,
+      fullName: staff.fullName,
+      designation: staff.designation,
+      nin: staff.nin,
+      phone: staff.phone,
+      email: staff.email,
+      salaryType: staff.salaryType,
+      salaryGrade: staff.salaryGrade,
+      salaryLevel: staff.salaryLevel,
+      salaryStep: staff.salaryStep,
+      department: departmentName,
+      departmentId,
+      centreCode,
+    };
+  } else {
+    departmentName = session.role === 'bursary' ? 'Bursary Directorate' : 'Central Administration';
+    departmentId = 'org-bursary-dir';
+    centreCode = '160';
+
+    snapshot = {
+      staffId: session.staffId || 'ADMIN-001',
+      title: 'Mr.',
+      fullName: session.fullName || 'Authorized Staff',
+      designation: session.role === 'superadmin' ? 'System Administrator' : 'Bursary Officer',
+      nin: '00000000000',
+      phone: '08000000000',
+      email: submittedByEmail || session.email,
+      salaryType: 'CONTISS',
+      salaryGrade: 'CONTISS 13',
+      salaryLevel: '13',
+      salaryStep: '01',
+      department: departmentName,
+      departmentId,
+      centreCode,
+    };
+  }
 
   const submission = await submissionRepository.create({
     referenceNumber: generateRefNumber(formType),
     formType,
-    submittedByStaffId: staff.staffId,
-    submittedByName: staff.fullName,
-    submittedByEmail: staff.email,
-    department: orgUnit.name,
-    departmentId: orgUnit.id,
+    submittedByStaffId: snapshot.staffId,
+    submittedByName: snapshot.fullName,
+    submittedByEmail: snapshot.email,
+    department: departmentName,
+    departmentId,
     fundCode,
-    centreCode: orgUnit.centreCode,
-    formattedFundCentreCode: `${fundCode}-${orgUnit.centreCode}`,
+    centreCode,
+    formattedFundCentreCode: `${fundCode}-${centreCode}`,
     staffSnapshot: snapshot,
     formData,
     supportingDocuments,
@@ -123,7 +158,7 @@ export async function POST(request: NextRequest) {
     action: 'FORM_SUBMITTED',
     entityType: 'submission',
     entityId: submission.id,
-    details: `${staff.fullName} submitted ${formType} form (${submission.referenceNumber})`,
+    details: `${snapshot.fullName} submitted ${formType} form (${submission.referenceNumber})`,
     ipAddress: request.headers.get('x-forwarded-for') ?? '127.0.0.1',
   });
 

@@ -11,6 +11,7 @@ import { formTypeLabels } from '@/types';
 import type { FormSubmission } from '@/types';
 import { ArrowLeft, Calendar, User, Building2, FileText, Printer, CheckCircle2, XCircle, Clock, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
+import { PrintableFormHeader } from '@/components/shared/PrintableFormHeader';
 import { submissions as fallbackSubmissions } from '@/lib/data';
 
 const statusColors: Record<string, string> = {
@@ -63,7 +64,7 @@ export default function DepartmentSubmissionDetailPage() {
 
   if (!submission) {
     return (
-      <div className="max-w-4xl mx-auto py-12">
+      <div className="w-full 2xl:max-w-4xl 2xl:mx-auto py-12">
         <Card>
           <CardContent className="text-center py-12">
             <p className="text-gray-500 mb-4">Submission not found</p>
@@ -81,7 +82,7 @@ export default function DepartmentSubmissionDetailPage() {
   const fundCentreCode = submission.formattedFundCentreCode || (submission.fundCode && submission.centreCode ? `${submission.fundCode}-${submission.centreCode}` : '01-694');
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="w-full 2xl:max-w-5xl 2xl:mx-auto space-y-6 print:space-y-4 print:p-0">
       <div className="no-print flex items-center justify-between">
         <Link
           href="/department/submissions"
@@ -95,29 +96,20 @@ export default function DepartmentSubmissionDetailPage() {
         </Button>
       </div>
 
-      <div className="space-y-6">
-        {/* Header Card */}
-        <Card>
-          <CardHeader>
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold border border-blue-100">
-                    {submission.referenceNumber}
-                  </span>
-                  <span className="font-mono text-xs px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold border border-indigo-100">
-                    {fundCentreCode}
-                  </span>
-                </div>
-                <CardTitle className="text-2xl mt-2">{formTypeLabels[submission.formType] || submission.formType}</CardTitle>
-                <p className="text-xs text-gray-500 mt-1">Submitted: {new Date(submission.submittedDate).toLocaleString()}</p>
-              </div>
-              <Badge className={`text-xs px-3 py-1 ${statusColors[submission.status] || ''}`} variant="secondary">
-                {submission.status}
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent>
+      <div className="space-y-6 print:space-y-4">
+        {/* Printable Official Form Card */}
+        <Card className="print:border-none print:shadow-none">
+          <CardContent className="pt-6">
+            <PrintableFormHeader
+              referenceNumber={submission.referenceNumber}
+              formTypeTitle={formTypeLabels[submission.formType] || submission.formType}
+              submittedDate={submission.submittedDate}
+              fundCentreCode={fundCentreCode}
+              department={submission.department}
+              applicantName={staffName}
+              status={submission.status}
+              statusColorClass={statusColors[submission.status]}
+            />
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">

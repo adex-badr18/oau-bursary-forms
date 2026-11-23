@@ -1,30 +1,26 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense, useTransition } from 'react';
 import Link from 'next/link';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
-  FileText,
   Search,
   ChevronLeft,
   ChevronRight,
   Eye,
   Loader2,
-  Calendar,
-  Building2,
-  Tag,
-  CheckCircle2,
   Clock,
+  CheckCircle2,
   XCircle,
-  FileCheck,
+  FilterX,
 } from 'lucide-react';
-import type { FormSubmission, FormType, SubmissionStatus } from '@/types';
+import type { FormSubmission } from '@/types';
 import { formTypeLabels } from '@/types';
+import { useUrlFilterParams } from '@/hooks/useUrlFilterParams';
 
 const statusBadges: Record<string, { label: string; class: string; icon: any }> = {
   Submitted: { label: 'Submitted (Awaiting Hard Copy)', class: 'bg-blue-100 text-blue-800 border-blue-200', icon: Clock },
@@ -34,45 +30,93 @@ const statusBadges: Record<string, { label: string; class: string; icon: any }> 
   Rejected: { label: 'Rejected', class: 'bg-red-100 text-red-800 border-red-200', icon: XCircle },
 };
 
-export default function BursaryAllSubmissionsPage() {
+function BursaryAllSubmissionsContent() {
+  const { searchParams, getParam, getNumberParam, updateUrlParams } = useUrlFilterParams();
+
+  // Read current filter and page state directly from URL query parameters
+  const currentSearch = getParam('search', '');
+  const currentStatus = getParam('status', 'all');
+  const currentFormType = getParam('formType', 'all');
+  const currentPage = getNumberParam('page', 1);
+
+  // Local state for debounced search input text
+  const [searchInput, setSearchInput] = useState(currentSearch);
   const [submissions, setSubmissions] = useState<FormSubmission[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusTab, setStatusTab] = useState<string>('all');
-  const [formTypeFilter, setFormTypeFilter] = useState<string>('all');
   const [isLoading, setIsLoading] = useState(true);
 
-  const fetchSubmissions = async (page = 1) => {
-    setIsLoading(true);
-    try {
-      const q = new URLSearchParams({
-        page: String(page),
-        limit: '10',
-      });
-      if (searchTerm) q.set('search', searchTerm);
-      if (statusTab !== 'all') q.set('status', statusTab);
-      if (formTypeFilter !== 'all') q.set('formType', formTypeFilter);
+  // Sync local search input if URL changes externally (e.g. back/forward navigation)
+  useEffect(() => {
+    setSearchInput(currentSearch);
+  }, [currentSearch]);
 
-      const res = await fetch(`/api/submissions?${q.toString()}`);
-      const json = await res.json();
-      if (json.success && json.data) {
-        setSubmissions(json.data.data);
-        setTotal(json.data.total);
-        setTotalPages(json.data.totalPages);
-        setCurrentPage(json.data.page);
+  // Debounce search update to URL
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      if (searchInput !== currentSearch) {
+        updateUrlParams({ search: searchInput }, { resetPage: true });
       }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setIsLoading(false);
+    }, 350);
+
+    return () => clearTimeout(handler);
+  }, [searchInput, currentSearch, updateUrlParams]);
+
+  // Server-side fetch whenever URL query parameters change
+  useEffect(() => {
+    let isMounted = true;
+    const fetchSubmissions = async () => {
+      setIsLoading(true);
+      try {
+        const q = new URLSearchParams({
+          page: String(currentPage),
+          limit: '10',
+        });
+        if (currentSearch) q.set('search', currentSearch);
+        if (currentStatus !== 'all') q.set('status', currentStatus);
+        if (currentFormType !== 'all') q.set('formType', currentFormType);
+
+        const res = await fetch(`/api/submissions?${q.toString()}`);
+        const json = await res.json();
+        if (isMounted && json.success && json.data) {
+          setSubmissions(json.data.data);
+          setTotal(json.data.total);
+          setTotalPages(json.data.totalPages);
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    };
+
+    fetchSubmissions();
+    return () => {
+      isMounted = false;
+    };
+  }, [currentPage, currentSearch, currentStatus, currentFormType]);
+
+  const handleStatusChange = (val: string) => {
+    updateUrlParams({ status: val }, { resetPage: true });
+  };
+
+  const handleFormTypeChange = (val: string) => {
+    updateUrlParams({ formType: val }, { resetPage: true });
+  };
+
+  const handleClearFilters = () => {
+    setSearchInput('');
+    updateUrlParams({ search: '', status: 'all', formType: 'all', page: 1 }, { resetPage: true });
+  };
+
+  const handlePageChange = (newPage: number) => {
+    updateUrlParams({ page: newPage }, { resetPage: false });
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
-  useEffect(() => {
-    fetchSubmissions(1);
-  }, [searchTerm, statusTab, formTypeFilter]);
+  const hasActiveFilters = Boolean(currentSearch || currentStatus !== 'all' || currentFormType !== 'all');
 
   const getAmount = (sub: FormSubmission): string => {
     const fd = sub.formData;
@@ -83,7 +127,7 @@ export default function BursaryAllSubmissionsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full 2xl:max-w-7xl 2xl:mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">University Bursary Submissions</h1>
@@ -93,32 +137,41 @@ export default function BursaryAllSubmissionsPage() {
         </div>
       </div>
 
-      {/* Status Filter Tabs */}
-      <Tabs value={statusTab} onValueChange={setStatusTab} className="w-full">
-        <TabsList className="grid grid-cols-2 sm:grid-cols-5 w-full bg-slate-100 p-1">
-          <TabsTrigger value="all" className="text-xs">All Submissions</TabsTrigger>
-          <TabsTrigger value="Submitted" className="text-xs">1. Submitted</TabsTrigger>
-          <TabsTrigger value="In Review" className="text-xs">2. In Review</TabsTrigger>
-          <TabsTrigger value="Approved" className="text-xs">3. Approved</TabsTrigger>
-          <TabsTrigger value="Rejected" className="text-xs">4. Rejected</TabsTrigger>
-        </TabsList>
-      </Tabs>
-
-      {/* Search and Form Type Filter */}
+      {/* Server-Side Filter Toolbar (Search, Server-Side Status Filter, Form Type Filter) */}
       <Card>
         <CardContent className="p-4">
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex flex-col md:flex-row gap-3">
+            {/* Search Input */}
             <div className="relative flex-1">
               <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
               <Input
-                placeholder="Search by reference number (e.g. CA-2026-0001), staff name or department..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search reference (e.g. CA-2026-0001), staff name or department..."
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
                 className="pl-9"
               />
             </div>
-            <div className="w-full sm:w-64">
-              <Select value={formTypeFilter} onValueChange={setFormTypeFilter}>
+
+            {/* Server-Side Status Filter (Replaces Tabs) */}
+            <div className="w-full md:w-56">
+              <Select value={currentStatus} onValueChange={handleStatusChange}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All Statuses" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  <SelectItem value="Submitted">1. Submitted (Counter Wait)</SelectItem>
+                  <SelectItem value="In Review">2. In Review (Verified)</SelectItem>
+                  <SelectItem value="Approved">3. Approved</SelectItem>
+                  <SelectItem value="Processed">Approved / Processed</SelectItem>
+                  <SelectItem value="Rejected">4. Rejected</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Form Type Filter */}
+            <div className="w-full md:w-56">
+              <Select value={currentFormType} onValueChange={handleFormTypeChange}>
                 <SelectTrigger>
                   <SelectValue placeholder="All Form Types" />
                 </SelectTrigger>
@@ -130,6 +183,19 @@ export default function BursaryAllSubmissionsPage() {
                 </SelectContent>
               </Select>
             </div>
+
+            {/* Clear Filters Button */}
+            {hasActiveFilters && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleClearFilters}
+                className="text-slate-500 hover:text-slate-800 hover:bg-slate-100 shrink-0"
+                title="Clear all filters"
+              >
+                <FilterX className="w-4 h-4" />
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -157,7 +223,7 @@ export default function BursaryAllSubmissionsPage() {
                   <tr>
                     <td colSpan={9} className="text-center py-10 text-slate-400">
                       <Loader2 className="w-5 h-5 mx-auto animate-spin mb-1 text-blue-600" />
-                      Loading submissions...
+                      Loading submissions from repository...
                     </td>
                   </tr>
                 ) : submissions.length === 0 ? (
@@ -222,7 +288,7 @@ export default function BursaryAllSubmissionsPage() {
             </table>
           </div>
 
-          {/* Pagination */}
+          {/* Server-Side Pagination Footer */}
           <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 text-xs text-slate-500">
             <div>
               Showing page <strong>{currentPage}</strong> of <strong>{totalPages}</strong> ({total} submissions)
@@ -231,7 +297,7 @@ export default function BursaryAllSubmissionsPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => fetchSubmissions(currentPage - 1)}
+                onClick={() => handlePageChange(currentPage - 1)}
                 disabled={currentPage <= 1 || isLoading}
                 className="h-8 px-2 text-xs"
               >
@@ -240,7 +306,7 @@ export default function BursaryAllSubmissionsPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => fetchSubmissions(currentPage + 1)}
+                onClick={() => handlePageChange(currentPage + 1)}
                 disabled={currentPage >= totalPages || isLoading}
                 className="h-8 px-2 text-xs"
               >
@@ -251,5 +317,20 @@ export default function BursaryAllSubmissionsPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function BursaryAllSubmissionsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-sm text-slate-500 flex flex-col items-center justify-center">
+          <Loader2 className="w-6 h-6 animate-spin text-blue-600 mb-2" />
+          Loading submissions queue...
+        </div>
+      }
+    >
+      <BursaryAllSubmissionsContent />
+    </Suspense>
   );
 }

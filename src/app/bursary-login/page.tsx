@@ -35,15 +35,27 @@ export default function BursaryLoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
       <Card className="w-full max-w-md">
-        <CardHeader>
-          <Link href="/" className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900 mb-4">
-            <ArrowLeft className="w-4 h-4 mr-1" />
-            Back to login selection
-          </Link>
-          <CardTitle>Bursary Officer Login</CardTitle>
-          <CardDescription>
-            Sign in with your institutional OAU email to process and manage form submissions.
-          </CardDescription>
+        <CardHeader className="text-center pb-2">
+          <div className="flex justify-start">
+            <Link href="/" className="inline-flex items-center text-xs text-gray-500 hover:text-gray-900 mb-2">
+              <ArrowLeft className="w-3.5 h-3.5 mr-1" />
+              Back to portal selection
+            </Link>
+          </div>
+          <div className="flex flex-col items-center">
+            <img
+              src="/oau-crest.png"
+              alt="OAU Crest"
+              className="w-16 h-auto object-contain mb-2 drop-shadow-sm"
+            />
+            <span className="text-[11px] font-bold tracking-wider uppercase text-blue-900 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200 mb-1">
+              Obafemi Awolowo University
+            </span>
+            <CardTitle className="text-xl font-bold text-gray-900">Bursary Processing Desk</CardTitle>
+            <CardDescription className="text-xs text-gray-500 mt-1">
+              Sign in with your bursary officer account to verify, approve, and disburse digital submissions.
+            </CardDescription>
+          </div>
         </CardHeader>
         <CardContent>
           {error && (

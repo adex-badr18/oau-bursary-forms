@@ -2,12 +2,13 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/context/AuthContext';
+import { getPortalRoutes } from '@/lib/utils';
 import { ArrowLeft, Plus, X } from 'lucide-react';
 
 interface JourneyEntry {
@@ -24,8 +25,10 @@ interface SubsistenceCategory {
 }
 
 export default function DutyMileageForm() {
-  const { user } = useAuth();
+  const { session, user } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+  const routes = getPortalRoutes(pathname);
 
   const [formData, setFormData] = useState({
     vehicleNumber: '',
@@ -88,12 +91,12 @@ export default function DutyMileageForm() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const ref = `DM-2026-${String(Math.floor(Math.random() * 9999)).padStart(4, '0')}`;
-    router.push(`/department/submission-success?formType=duty-mileage&ref=${ref}`);
+    router.push(`${routes.submissionSuccessPath}?formType=duty-mileage&ref=${ref}`);
   };
 
   return (
-    <div className="max-w-6xl mx-auto">
-      <Link href="/department/dashboard" className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900 mb-4">
+    <div className="w-full xl:max-w-5xl 2xl:max-w-6xl xl:mx-auto space-y-4">
+      <Link href={routes.availableFormsPath} className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900">
         <ArrowLeft className="w-4 h-4 mr-1" />
         Back to Available Forms
       </Link>
@@ -366,7 +369,7 @@ export default function DutyMileageForm() {
 
             {/* Actions */}
             <div className="flex justify-end gap-4 pt-4">
-              <Link href="/department/dashboard">
+              <Link href={routes.availableFormsPath}>
                 <Button type="button" variant="outline">Cancel</Button>
               </Link>
               <Button type="submit">Submit Form</Button>

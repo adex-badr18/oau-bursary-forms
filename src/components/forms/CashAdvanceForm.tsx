@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/context/AuthContext';
+import { getPortalRoutes } from '@/lib/utils';
 import { cashAdvanceSchema } from '@/lib/validations/cash-advance';
 import { ArrowLeft, Plus, X, Loader2, CheckCircle2, Building2 } from 'lucide-react';
 import type { StaffProfile, OrgUnit } from '@/types';
@@ -22,6 +23,8 @@ interface SpendingProfileItem {
 export default function CashAdvanceForm() {
   const { session, user } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+  const routes = getPortalRoutes(pathname);
 
   const [formData, setFormData] = useState({
     fullName: user?.name?.toUpperCase() || '',
@@ -141,7 +144,7 @@ export default function CashAdvanceForm() {
       const json = await res.json();
       if (res.ok && json.success && json.data) {
         router.push(
-          `/department/submission-success?formType=cash-advance&ref=${json.data.referenceNumber}&id=${json.data.id}`
+          `${routes.submissionSuccessPath}?formType=cash-advance&ref=${json.data.referenceNumber}&id=${json.data.id}`
         );
       } else {
         setValidationError(json.error || 'Failed to submit form to Bursary backend');
@@ -157,9 +160,9 @@ export default function CashAdvanceForm() {
   const concatenatedCode = `01-${centreCode}`;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-4">
+    <div className="w-full xl:max-w-4xl 2xl:max-w-5xl xl:mx-auto space-y-4">
       <Link
-        href="/department/dashboard"
+        href={routes.availableFormsPath}
         className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900"
       >
         <ArrowLeft className="w-4 h-4 mr-1" />

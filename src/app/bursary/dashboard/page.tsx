@@ -57,7 +57,7 @@ export default function BursaryDashboardPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full 2xl:max-w-7xl 2xl:mx-auto space-y-6">
       <div>
         <h2 className="text-3xl font-bold text-gray-900">Dashboard</h2>
         <p className="text-gray-600 mt-1">Overview of all form submissions</p>

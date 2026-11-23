@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import * as XLSX from 'xlsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -33,18 +33,39 @@ import {
   Layers,
   Hash,
   AlertCircle,
+  FilterX,
 } from 'lucide-react';
 import type { OrgUnit, UnitType, EntityStatus } from '@/types';
+import { useUrlFilterParams } from '@/hooks/useUrlFilterParams';
 
-export default function AdminOrgUnitsPage() {
+function AdminOrgUnitsContent() {
+  const { getParam, getNumberParam, updateUrlParams } = useUrlFilterParams();
+
+  const currentSearch = getParam('search', '');
+  const currentType = getParam('type', 'all');
+  const currentStatus = getParam('status', 'all');
+  const currentPage = getNumberParam('page', 1);
+
+  const [searchInput, setSearchInput] = useState(currentSearch);
   const [units, setUnits] = useState<OrgUnit[]>([]);
   const [totalUnits, setTotalUnits] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [typeFilter, setTypeFilter] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
   const [isLoading, setIsLoading] = useState(true);
+
+  // Sync search input if URL changes externally
+  useEffect(() => {
+    setSearchInput(currentSearch);
+  }, [currentSearch]);
+
+  // Debounce search update to URL
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      if (searchInput !== currentSearch) {
+        updateUrlParams({ search: searchInput }, { resetPage: true });
+      }
+    }, 350);
+    return () => clearTimeout(handler);
+  }, [searchInput, currentSearch, updateUrlParams]);
 
   // Parent units list for modal dropdowns
   const [allUnitsForParent, setAllUnitsForParent] = useState<OrgUnit[]>([]);
@@ -73,17 +94,17 @@ export default function AdminOrgUnitsPage() {
   const [bulkLoading, setBulkLoading] = useState(false);
   const [bulkResult, setBulkResult] = useState<{ inserted: number; skipped: number } | null>(null);
 
-  // Load paginated units
-  const loadUnits = async (page = 1) => {
+  // Load paginated units based on URL params
+  const loadUnits = async (page = currentPage) => {
     setIsLoading(true);
     try {
       const q = new URLSearchParams({
         page: String(page),
         limit: '10',
       });
-      if (searchTerm) q.set('search', searchTerm);
-      if (typeFilter !== 'all') q.set('type', typeFilter);
-      if (statusFilter !== 'all') q.set('status', statusFilter);
+      if (currentSearch) q.set('search', currentSearch);
+      if (currentType !== 'all') q.set('type', currentType);
+      if (currentStatus !== 'all') q.set('status', currentStatus);
 
       const res = await fetch(`/api/org-units?${q.toString()}`);
       const json = await res.json();
@@ -91,7 +112,6 @@ export default function AdminOrgUnitsPage() {
         setUnits(json.data.data);
         setTotalUnits(json.data.total);
         setTotalPages(json.data.totalPages);
-        setCurrentPage(json.data.page);
       }
     } catch (err) {
       console.error(err);
@@ -114,8 +134,8 @@ export default function AdminOrgUnitsPage() {
   };
 
   useEffect(() => {
-    loadUnits(1);
-  }, [searchTerm, typeFilter, statusFilter]);
+    loadUnits(currentPage);
+  }, [currentPage, currentSearch, currentType, currentStatus]);
 
   useEffect(() => {
     loadParentOptions();
@@ -260,7 +280,7 @@ export default function AdminOrgUnitsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full 2xl:max-w-7xl 2xl:mx-auto space-y-6">
       {/* Header and Action Buttons */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -412,13 +432,13 @@ export default function AdminOrgUnitsPage() {
               <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
               <Input
                 placeholder="Search unit by name, short code, or centre code (e.g. 694)..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
                 className="pl-9"
               />
             </div>
             <div className="w-full sm:w-48">
-              <Select value={typeFilter} onValueChange={setTypeFilter}>
+              <Select value={currentType} onValueChange={(val) => updateUrlParams({ type: val }, { resetPage: true })}>
                 <SelectTrigger>
                   <SelectValue placeholder="Filter type" />
                 </SelectTrigger>
@@ -432,9 +452,9 @@ export default function AdminOrgUnitsPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="w-full sm:w-44">
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger>
+            <div className="w-full sm:w-44 flex items-center gap-2">
+              <Select value={currentStatus} onValueChange={(val) => updateUrlParams({ status: val }, { resetPage: true })}>
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Filter status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -443,6 +463,20 @@ export default function AdminOrgUnitsPage() {
                   <SelectItem value="INACTIVE">Inactive</SelectItem>
                 </SelectContent>
               </Select>
+              {(currentSearch || currentType !== 'all' || currentStatus !== 'all') && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => {
+                    setSearchInput('');
+                    updateUrlParams({ search: '', type: 'all', status: 'all', page: 1 }, { resetPage: true });
+                  }}
+                  className="text-slate-500 hover:text-slate-800 hover:bg-slate-100 shrink-0"
+                  title="Clear filters"
+                >
+                  <FilterX className="w-4 h-4" />
+                </Button>
+              )}
             </div>
           </div>
         </CardContent>
@@ -524,7 +558,7 @@ export default function AdminOrgUnitsPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => loadUnits(currentPage - 1)}
+                onClick={() => updateUrlParams({ page: currentPage - 1 }, { resetPage: false })}
                 disabled={currentPage <= 1 || isLoading}
                 className="h-8 px-2 text-xs"
               >
@@ -533,7 +567,7 @@ export default function AdminOrgUnitsPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => loadUnits(currentPage + 1)}
+                onClick={() => updateUrlParams({ page: currentPage + 1 }, { resetPage: false })}
                 disabled={currentPage >= totalPages || isLoading}
                 className="h-8 px-2 text-xs"
               >
@@ -672,5 +706,20 @@ export default function AdminOrgUnitsPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function AdminOrgUnitsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-sm text-slate-500 flex flex-col items-center justify-center">
+          <Loader2 className="w-6 h-6 animate-spin text-indigo-600 mb-2" />
+          Loading organizational units...
+        </div>
+      }
+    >
+      <AdminOrgUnitsContent />
+    </Suspense>
   );
 }

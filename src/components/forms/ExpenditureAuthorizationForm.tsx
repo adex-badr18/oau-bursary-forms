@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,11 +10,14 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/context/AuthContext';
+import { getPortalRoutes } from '@/lib/utils';
 import { ArrowLeft } from 'lucide-react';
 
 export default function ExpenditureAuthorizationForm() {
-  const { user } = useAuth();
+  const { session, user } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+  const routes = getPortalRoutes(pathname);
 
   const [formData, setFormData] = useState({
     from: user?.department || '',
@@ -41,12 +44,12 @@ export default function ExpenditureAuthorizationForm() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const ref = `EA-2026-${String(Math.floor(Math.random() * 9999)).padStart(4, '0')}`;
-    router.push(`/department/submission-success?formType=expenditure-authorization&ref=${ref}`);
+    router.push(`${routes.submissionSuccessPath}?formType=expenditure-authorization&ref=${ref}`);
   };
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <Link href="/department/dashboard" className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900 mb-4">
+    <div className="w-full xl:max-w-4xl 2xl:max-w-5xl xl:mx-auto">
+      <Link href={routes.availableFormsPath} className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900 mb-4">
         <ArrowLeft className="w-4 h-4 mr-1" />
         Back to Available Forms
       </Link>
@@ -244,7 +247,7 @@ export default function ExpenditureAuthorizationForm() {
 
             {/* Actions */}
             <div className="flex justify-end gap-4 pt-4">
-              <Link href="/department/dashboard">
+              <Link href={routes.availableFormsPath}>
                 <Button type="button" variant="outline">Cancel</Button>
               </Link>
               <Button type="submit">Submit Form</Button>

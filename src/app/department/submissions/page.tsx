@@ -1,19 +1,18 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useAuth } from '@/context/AuthContext';
 import { formTypeLabels } from '@/types';
-import type { FormSubmission, SubmissionStatus } from '@/types';
-import { Eye, Search, Loader2, ChevronLeft, ChevronRight, Clock, CheckCircle2, XCircle } from 'lucide-react';
-import { format } from 'date-fns';
+import type { FormSubmission } from '@/types';
+import { Eye, Search, Loader2, ChevronLeft, ChevronRight, FilterX } from 'lucide-react';
 import { submissions as fallbackSubmissions } from '@/lib/data';
+import { useUrlFilterParams } from '@/hooks/useUrlFilterParams';
 
 const statusColors: Record<string, string> = {
   Submitted: 'bg-blue-100 text-blue-800 border-blue-200',
@@ -23,60 +22,102 @@ const statusColors: Record<string, string> = {
   Rejected: 'bg-red-100 text-red-800 border-red-200',
 };
 
-export default function MySubmissionsPage() {
-  const { session, user } = useAuth();
+function MySubmissionsContent() {
+  const { getParam, getNumberParam, updateUrlParams } = useUrlFilterParams();
+
+  const currentSearch = getParam('search', '');
+  const currentStatus = getParam('status', 'all');
+  const currentPage = getNumberParam('page', 1);
+
+  const [searchInput, setSearchInput] = useState(currentSearch);
   const [submissionsList, setSubmissionsList] = useState<FormSubmission[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
   const [isLoading, setIsLoading] = useState(true);
 
-  const fetchSubmissions = async (page = 1) => {
-    setIsLoading(true);
-    try {
-      const q = new URLSearchParams({
-        page: String(page),
-        limit: '10',
-      });
-      if (searchTerm) q.set('search', searchTerm);
-      if (statusFilter !== 'all') q.set('status', statusFilter);
+  // Synchronize local input if URL query changes externally
+  useEffect(() => {
+    setSearchInput(currentSearch);
+  }, [currentSearch]);
 
-      const res = await fetch(`/api/submissions?${q.toString()}`);
-      const json = await res.json();
-      if (json.success && json.data) {
-        setSubmissionsList(json.data.data);
-        setTotal(json.data.total);
-        setTotalPages(json.data.totalPages);
-        setCurrentPage(json.data.page);
-        setIsLoading(false);
-        return;
+  // Debounced search input sync to URL
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      if (searchInput !== currentSearch) {
+        updateUrlParams({ search: searchInput }, { resetPage: true });
       }
-    } catch {
-      // Fallback
-    }
+    }, 350);
+    return () => clearTimeout(handler);
+  }, [searchInput, currentSearch, updateUrlParams]);
 
-    // Fallback to static dummy data
-    const filtered = fallbackSubmissions.filter((sub) => {
-      const matchesSearch =
-        sub.referenceNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (sub.applicantName || sub.submittedByName || '').toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesStatus = statusFilter === 'all' || sub.status === statusFilter;
-      return matchesSearch && matchesStatus;
-    });
-    setSubmissionsList(filtered);
-    setTotal(filtered.length);
-    setTotalPages(1);
-    setIsLoading(false);
+  // Fetch submissions server-side on URL query param changes
+  useEffect(() => {
+    let isMounted = true;
+    const fetchSubmissions = async () => {
+      setIsLoading(true);
+      try {
+        const q = new URLSearchParams({
+          page: String(currentPage),
+          limit: '10',
+        });
+        if (currentSearch) q.set('search', currentSearch);
+        if (currentStatus !== 'all') q.set('status', currentStatus);
+
+        const res = await fetch(`/api/submissions?${q.toString()}`);
+        const json = await res.json();
+        if (isMounted && json.success && json.data) {
+          setSubmissionsList(json.data.data);
+          setTotal(json.data.total);
+          setTotalPages(json.data.totalPages);
+          setIsLoading(false);
+          return;
+        }
+      } catch {
+        // Fallback to static dummy data
+      }
+
+      if (isMounted) {
+        const filtered = fallbackSubmissions.filter((sub) => {
+          const matchesSearch =
+            !currentSearch ||
+            sub.referenceNumber.toLowerCase().includes(currentSearch.toLowerCase()) ||
+            (sub.applicantName || sub.submittedByName || '').toLowerCase().includes(currentSearch.toLowerCase());
+          const matchesStatus = currentStatus === 'all' || sub.status === currentStatus;
+          return matchesSearch && matchesStatus;
+        });
+        setSubmissionsList(filtered.slice((currentPage - 1) * 10, currentPage * 10));
+        setTotal(filtered.length);
+        setTotalPages(Math.ceil(filtered.length / 10) || 1);
+        setIsLoading(false);
+      }
+    };
+
+    fetchSubmissions();
+    return () => {
+      isMounted = false;
+    };
+  }, [currentPage, currentSearch, currentStatus]);
+
+  const handleStatusChange = (val: string) => {
+    updateUrlParams({ status: val }, { resetPage: true });
   };
 
-  useEffect(() => {
-    fetchSubmissions(1);
-  }, [searchTerm, statusFilter]);
+  const handleClearFilters = () => {
+    setSearchInput('');
+    updateUrlParams({ search: '', status: 'all', page: 1 }, { resetPage: true });
+  };
+
+  const handlePageChange = (newPage: number) => {
+    updateUrlParams({ page: newPage }, { resetPage: false });
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const hasActiveFilters = Boolean(currentSearch || currentStatus !== 'all');
 
   return (
-    <div className="space-y-6">
+    <div className="w-full 2xl:max-w-7xl 2xl:mx-auto space-y-6">
       <div>
         <h2 className="text-2xl font-bold tracking-tight text-slate-900">My Form Submissions</h2>
         <p className="text-sm text-slate-500 mt-1">
@@ -92,23 +133,37 @@ export default function MySubmissionsPage() {
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
               <Input
                 placeholder="Search by reference number or keyword..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
                 className="pl-10 text-xs"
               />
             </div>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full sm:w-48 text-xs">
-                <SelectValue placeholder="All Statuses" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                <SelectItem value="Submitted">Submitted</SelectItem>
-                <SelectItem value="In Review">In Review</SelectItem>
-                <SelectItem value="Approved">Approved</SelectItem>
-                <SelectItem value="Rejected">Rejected</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="flex items-center gap-2">
+              <Select value={currentStatus} onValueChange={handleStatusChange}>
+                <SelectTrigger className="w-full sm:w-48 text-xs">
+                  <SelectValue placeholder="All Statuses" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  <SelectItem value="Submitted">Submitted (Wait at Counter)</SelectItem>
+                  <SelectItem value="In Review">In Review (Verified)</SelectItem>
+                  <SelectItem value="Approved">Approved</SelectItem>
+                  <SelectItem value="Processed">Processed</SelectItem>
+                  <SelectItem value="Rejected">Rejected</SelectItem>
+                </SelectContent>
+              </Select>
+              {hasActiveFilters && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleClearFilters}
+                  className="text-slate-500 hover:text-slate-800 hover:bg-slate-100 shrink-0"
+                  title="Clear filters"
+                >
+                  <FilterX className="w-4 h-4" />
+                </Button>
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent className="p-0">
@@ -135,7 +190,7 @@ export default function MySubmissionsPage() {
                 ) : submissionsList.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-10 text-slate-500 text-xs">
-                      No submissions found.
+                      No submissions found matching criteria.
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -175,7 +230,7 @@ export default function MySubmissionsPage() {
             </Table>
           </div>
 
-          {/* Pagination */}
+          {/* Server-Side Pagination Footer */}
           <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 text-xs text-slate-500">
             <div>
               Showing page <strong>{currentPage}</strong> of <strong>{totalPages}</strong> ({total} submissions)
@@ -184,7 +239,7 @@ export default function MySubmissionsPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => fetchSubmissions(currentPage - 1)}
+                onClick={() => handlePageChange(currentPage - 1)}
                 disabled={currentPage <= 1 || isLoading}
                 className="h-8 px-2 text-xs"
               >
@@ -193,7 +248,7 @@ export default function MySubmissionsPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => fetchSubmissions(currentPage + 1)}
+                onClick={() => handlePageChange(currentPage + 1)}
                 disabled={currentPage >= totalPages || isLoading}
                 className="h-8 px-2 text-xs"
               >
@@ -204,5 +259,20 @@ export default function MySubmissionsPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function MySubmissionsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-sm text-slate-500 flex flex-col items-center justify-center">
+          <Loader2 className="w-6 h-6 animate-spin text-blue-600 mb-2" />
+          Loading your submissions history...
+        </div>
+      }
+    >
+      <MySubmissionsContent />
+    </Suspense>
   );
 }
