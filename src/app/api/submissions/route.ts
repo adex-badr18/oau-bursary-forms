@@ -51,12 +51,14 @@ export async function GET(request: NextRequest) {
     dateTo: searchParams.get('dateTo') || undefined,
   };
 
-  // Staff can only see their own submissions
-  if (session.role === 'staff') {
-    params.staffId = session.staffId;
+  // Staff can only see their own submissions; bursary/superadmin see their own when mine=true
+  const mineOnly = searchParams.get('mine') === 'true';
+  if (session.role === 'staff' || mineOnly) {
+    if (session.staffId) params.staffId = session.staffId;
+    if (session.email) params.email = session.email;
   }
-  // Bursary or superadmin can filter by department
-  if (searchParams.get('departmentId')) {
+  // Bursary or superadmin can filter by department (when not scoped to mine=true)
+  if (!mineOnly && searchParams.get('departmentId')) {
     params.departmentId = searchParams.get('departmentId') || undefined;
   }
 

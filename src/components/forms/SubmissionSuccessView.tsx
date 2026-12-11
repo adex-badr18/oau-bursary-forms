@@ -20,13 +20,8 @@ function SubmissionSuccessContent() {
   const routes = getPortalRoutes(pathname);
   const referenceNumber = refParam || 'CA-2026-0001';
 
-  const detailsHref =
-    routes.portal === 'department'
-      ? `/department/submission/${subId}`
-      : `/bursary/submission/${subId}`;
-
-  const trackLabel =
-    routes.portal === 'department' ? 'Track in My Submissions' : 'Track in All Submissions';
+  const detailsHref = `${routes.mySubmissionDetailBasePath}/${subId}`;
+  const trackLabel = 'Track in My Submissions';
 
   const handlePrint = () => {
     if (typeof window !== 'undefined') {
@@ -120,7 +115,7 @@ function SubmissionSuccessContent() {
                 </Button>
               </Link>
             )}
-            <Link href={routes.submissionsPath} className="flex-1">
+            <Link href={routes.mySubmissionsPath} className="flex-1">
               <Button variant="outline" className="w-full text-xs">
                 <List className="w-3.5 h-3.5 mr-1.5" /> {trackLabel}
               </Button>

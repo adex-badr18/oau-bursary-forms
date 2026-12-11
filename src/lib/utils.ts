@@ -24,6 +24,8 @@ export interface PortalRoutes {
   portalPrefix: string;
   availableFormsPath: string;
   submissionsPath: string;
+  mySubmissionsPath: string;
+  mySubmissionDetailBasePath: string;
   submissionSuccessPath: string;
   formBasePath: string;
 }
@@ -34,7 +36,9 @@ export function getPortalRoutes(pathname: string): PortalRoutes {
       portal: 'admin',
       portalPrefix: '/admin',
       availableFormsPath: '/admin/forms',
-      submissionsPath: '/bursary/submissions',
+      submissionsPath: '/admin/my-submissions',
+      mySubmissionsPath: '/admin/my-submissions',
+      mySubmissionDetailBasePath: '/admin/my-submissions',
       submissionSuccessPath: '/admin/submission-success',
       formBasePath: '/admin/forms',
     };
@@ -45,6 +49,8 @@ export function getPortalRoutes(pathname: string): PortalRoutes {
       portalPrefix: '/bursary',
       availableFormsPath: '/bursary/forms',
       submissionsPath: '/bursary/submissions',
+      mySubmissionsPath: '/bursary/my-submissions',
+      mySubmissionDetailBasePath: '/bursary/my-submissions',
       submissionSuccessPath: '/bursary/submission-success',
       formBasePath: '/bursary/forms',
     };
@@ -54,6 +60,8 @@ export function getPortalRoutes(pathname: string): PortalRoutes {
     portalPrefix: '/department',
     availableFormsPath: '/department/dashboard',
     submissionsPath: '/department/submissions',
+    mySubmissionsPath: '/department/submissions',
+    mySubmissionDetailBasePath: '/department/submission',
     submissionSuccessPath: '/department/submission-success',
     formBasePath: '/department/forms',
   };

@@ -75,7 +75,8 @@ export interface ListSubmissionParams {
   search?: string;
   status?: SubmissionStatus | '';
   formType?: FormType | '';
-  staffId?: string; // filter by submitting staff (for department portal)
+  staffId?: string; // filter by submitting staff (for department portal or mine=true)
+  email?: string; // fallback filter by submitting staff email
   departmentId?: string;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';

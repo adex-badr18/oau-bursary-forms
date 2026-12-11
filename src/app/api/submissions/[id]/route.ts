@@ -11,7 +11,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (!submission) return apiError('Submission not found', 404);
 
   // Staff can only view their own submissions
-  if (session.role === 'staff' && submission.submittedByStaffId !== session.staffId) {
+  const isOwner =
+    (session.staffId && submission.submittedByStaffId === session.staffId) ||
+    (session.email && submission.submittedByEmail?.toLowerCase() === session.email.toLowerCase());
+  if (session.role === 'staff' && !isOwner) {
     return apiError('Forbidden', 403);
   }
 

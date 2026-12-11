@@ -49,6 +49,7 @@ export default function BursaryDashboardLayout({
   const navItems = [
     { path: '/bursary/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { path: '/bursary/forms', label: 'Available Forms', icon: FileText },
+    { path: '/bursary/my-submissions', label: 'My Submissions', icon: List },
     { path: '/bursary/submissions', label: 'All Submissions', icon: List },
     { path: '/bursary/cash-advance', label: 'Cash Advance', icon: DollarSign },
     { path: '/bursary/dlpo', label: 'DLPO', icon: ShoppingCart },

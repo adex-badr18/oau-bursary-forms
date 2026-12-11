@@ -13,6 +13,7 @@ import {
   Building2,
   FileSpreadsheet,
   FileText,
+  List,
   History,
   LogOut,
   User,
@@ -43,6 +44,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const navItems = [
     { path: '/admin', label: 'Dashboard', icon: LayoutDashboard },
     { path: '/admin/forms', label: 'Available Forms', icon: FileText },
+    { path: '/admin/my-submissions', label: 'My Submissions', icon: List },
     { path: '/admin/staff', label: 'Staff Directory', icon: Users },
     { path: '/admin/org-units', label: 'Organizational Units', icon: Building2 },
     { path: '/admin/expense-codes', label: 'Expense Codes', icon: FileSpreadsheet },

@@ -16,7 +16,17 @@ export class MockSubmissionRepository implements ISubmissionRepository {
     }
     if (params.status) list = list.filter(s => s.status === params.status);
     if (params.formType) list = list.filter(s => s.formType === params.formType);
-    if (params.staffId) list = list.filter(s => s.submittedByStaffId === params.staffId);
+    if (params.staffId && params.email) {
+      const targetEmail = params.email.toLowerCase();
+      list = list.filter(
+        s => s.submittedByStaffId === params.staffId || s.submittedByEmail?.toLowerCase() === targetEmail
+      );
+    } else if (params.staffId) {
+      list = list.filter(s => s.submittedByStaffId === params.staffId);
+    } else if (params.email) {
+      const targetEmail = params.email.toLowerCase();
+      list = list.filter(s => s.submittedByEmail?.toLowerCase() === targetEmail);
+    }
     if (params.departmentId) list = list.filter(s => s.departmentId === params.departmentId);
     if (params.dateFrom) list = list.filter(s => s.submittedDate >= params.dateFrom!);
     if (params.dateTo) list = list.filter(s => s.submittedDate <= params.dateTo!);
