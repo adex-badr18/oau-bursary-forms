@@ -1,5 +1,5 @@
 import type {
-  StaffProfile, OrgUnit, FundCode, ExpenseCode,
+  StaffProfile, OrgUnit, FundCode, ExpenseCode, Supplier,
   FormSubmission, AuditLog, PaginatedResponse,
   SubmissionStatus, FormType
 } from '@/types';
@@ -67,6 +67,23 @@ export interface IExpenseCodeRepository {
   create(data: Omit<ExpenseCode, 'id' | 'createdAt' | 'updatedAt'>): Promise<ExpenseCode>;
   update(id: string, data: Partial<ExpenseCode>): Promise<ExpenseCode | null>;
   bulkCreate(records: Omit<ExpenseCode, 'id' | 'createdAt' | 'updatedAt'>[]): Promise<{ inserted: number; skipped: number }>;
+}
+
+export interface ListSupplierParams {
+  search?: string;
+  category?: string;
+  status?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface ISupplierRepository {
+  list(params?: ListSupplierParams): Promise<PaginatedResponse<Supplier>>;
+  findById(id: string): Promise<Supplier | null>;
+  findByCode(code: string): Promise<Supplier | null>;
+  create(data: Omit<Supplier, 'id' | 'createdAt' | 'updatedAt'>): Promise<Supplier>;
+  update(id: string, data: Partial<Supplier>): Promise<Supplier | null>;
+  bulkCreate(records: Omit<Supplier, 'id' | 'createdAt' | 'updatedAt'>[]): Promise<{ inserted: number; skipped: number }>;
 }
 
 export interface ListSubmissionParams {

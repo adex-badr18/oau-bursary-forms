@@ -12,6 +12,7 @@ import {
   Users,
   Building2,
   FileSpreadsheet,
+  Truck,
   FileText,
   List,
   History,
@@ -48,6 +49,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { path: '/admin/staff', label: 'Staff Directory', icon: Users },
     { path: '/admin/org-units', label: 'Organizational Units', icon: Building2 },
     { path: '/admin/expense-codes', label: 'Expense Codes', icon: FileSpreadsheet },
+    { path: '/admin/suppliers', label: 'Approved Suppliers', icon: Truck },
     { path: '/admin/audit-logs', label: 'Site Audit Logs', icon: History },
   ];
 
