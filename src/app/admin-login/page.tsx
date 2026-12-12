@@ -22,7 +22,7 @@ export default function AdminLoginPage() {
     setError('');
     setIsLoading(true);
 
-    const result = await login(email, password);
+    const result = await login(email, password, 'admin');
     setIsLoading(false);
 
     if (result.success) {

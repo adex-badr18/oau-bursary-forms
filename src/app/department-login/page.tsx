@@ -22,7 +22,7 @@ export default function DepartmentLoginPage() {
     setError('');
     setIsLoading(true);
 
-    const result = await login(email, password);
+    const result = await login(email, password, 'department');
     setIsLoading(false);
 
     if (result.success) {

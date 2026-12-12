@@ -22,7 +22,7 @@ export default function BursaryLoginPage() {
     setError('');
     setIsLoading(true);
 
-    const result = await login(email, password);
+    const result = await login(email, password, 'bursary');
     setIsLoading(false);
 
     if (result.success) {

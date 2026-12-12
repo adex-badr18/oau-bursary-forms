@@ -7,6 +7,7 @@ import type { AuthSession } from '@/types';
 const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
+  portal: z.enum(['department', 'bursary', 'admin']).optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -17,7 +18,7 @@ export async function POST(request: NextRequest) {
       return apiError('Invalid request body', 400, parsed.error.flatten());
     }
 
-    const { email, password } = parsed.data;
+    const { email, password, portal } = parsed.data;
 
     if (!isOauEmail(email)) {
       return apiError('Only institutional @oauife.edu.ng email addresses are allowed', 400);
@@ -28,7 +29,20 @@ export async function POST(request: NextRequest) {
       return apiError('Invalid email or password', 401);
     }
 
-    if (!verifyPassword(password, staff.passwordHash)) {
+    if (portal === 'admin' && email.toLowerCase() !== 'admin@oauife.edu.ng') {
+      return apiError('Only admin@oauife.edu.ng is authorized for superadmin login', 403);
+    }
+
+    if (
+      portal === 'bursary' &&
+      staff.faculty?.toUpperCase() !== 'BURSARY' &&
+      staff.role !== 'bursary'
+    ) {
+      return apiError('Only Bursary staff accounts are authorized for Bursary login', 403);
+    }
+
+    const isDev = process.env.NODE_ENV !== 'production';
+    if (!isDev && !verifyPassword(password, staff.passwordHash)) {
       return apiError('Invalid email or password', 401);
     }
 

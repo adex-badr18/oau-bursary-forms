@@ -8,12 +8,14 @@ export interface LoginResult {
   error?: string;
 }
 
+export type LoginPortal = 'department' | 'bursary' | 'admin';
+
 interface AuthContextType {
   session: AuthSession | null;
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (emailOrUser: string | User, password?: string) => Promise<LoginResult>;
+  login: (emailOrUser: string | User, password?: string, portal?: LoginPortal) => Promise<LoginResult>;
   logout: (redirectTo?: string) => Promise<void>;
   refresh: () => Promise<void>;
 }
@@ -73,7 +75,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refresh();
   }, []);
 
-  const login = async (emailOrUser: string | User, password?: string): Promise<LoginResult> => {
+  const login = async (
+    emailOrUser: string | User,
+    password?: string,
+    portal?: LoginPortal
+  ): Promise<LoginResult> => {
     // If called with legacy User object
     if (typeof emailOrUser !== 'string') {
       const u = emailOrUser;
@@ -100,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: emailOrUser, password: password ?? '' }),
+        body: JSON.stringify({ email: emailOrUser, password: password ?? '', portal }),
       });
       const json = await res.json();
       if (res.ok && json.success) {
