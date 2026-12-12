@@ -271,6 +271,48 @@ export function ImprestDetailsTables({
   );
 }
 
+/**
+ * Shared Authorization Name, Authorized Signature, Date, and Official Stamp block
+ * used in both the Triplicate print copy and the Imprest Submission Detail views.
+ */
+export function ImprestEndorsementBlock({
+  authorizationName,
+  imprestHolderName,
+  date,
+}: {
+  authorizationName?: string;
+  imprestHolderName?: string;
+  date?: string;
+}) {
+  const formattedDate = formatDisplayDate(date);
+  return (
+    <div className="pt-6 mt-6 border-t border-slate-300 text-xs">
+      <div className="mb-4">
+        <span className="font-bold uppercase text-slate-700">Authorization Name: </span>
+        <span className="font-extrabold uppercase tracking-wide text-slate-950">
+          {(authorizationName || imprestHolderName || '').toUpperCase()}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-3 gap-6 items-end pt-6">
+        <div className="col-span-2 space-y-2">
+          <div className="border-b border-slate-700 h-8" />
+          <div className="flex justify-between text-[11px] text-slate-700 font-medium">
+            <span>Authorized Signature</span>
+            <span>
+              Date: <strong className="text-slate-950">{formattedDate}</strong>
+            </span>
+          </div>
+        </div>
+
+        <div className="border border-dashed border-slate-500 rounded h-20 flex items-center justify-center text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+          Official Stamp
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const COPY_WATERMARKS = ['ORIGINAL', 'DUPLICATE', 'TRIPLICATE'] as const;
 
 /**
@@ -279,8 +321,6 @@ const COPY_WATERMARKS = ['ORIGINAL', 'DUPLICATE', 'TRIPLICATE'] as const;
  * bordered Expenses table, and Signature/Date/Stamp endorsement block.
  */
 export function ImprestPrintableDocument({ data }: { data: ImprestPrintableData }) {
-  const formattedDate = formatDisplayDate(data.date);
-
   return (
     <div className="hidden print:block bg-white text-slate-950">
       {COPY_WATERMARKS.map((copyLabel, index) => (
@@ -341,30 +381,11 @@ export function ImprestPrintableDocument({ data }: { data: ImprestPrintableData 
             </div>
 
             {/* Authorization & Signature / Date / Stamp Block */}
-            <div className="pt-6 mt-6 border-t border-slate-300 text-xs">
-              <div className="mb-4">
-                <span className="font-bold uppercase text-slate-700">Authorization Name: </span>
-                <span className="font-extrabold uppercase tracking-wide text-slate-950">
-                  {(data.authorizationName || data.imprestHolderName || '').toUpperCase()}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-3 gap-6 items-end pt-6">
-                <div className="col-span-2 space-y-2">
-                  <div className="border-b border-slate-700 h-8" />
-                  <div className="flex justify-between text-[11px] text-slate-700 font-medium">
-                    <span>Authorized Signature</span>
-                    <span>
-                      Date: <strong className="text-slate-950">{formattedDate}</strong>
-                    </span>
-                  </div>
-                </div>
-
-                <div className="border border-dashed border-slate-500 rounded h-20 flex items-center justify-center text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                  Official Stamp
-                </div>
-              </div>
-            </div>
+            <ImprestEndorsementBlock
+              authorizationName={data.authorizationName}
+              imprestHolderName={data.imprestHolderName}
+              date={data.date}
+            />
           </div>
         </div>
       ))}

@@ -31,6 +31,7 @@ import { format } from 'date-fns';
 import { PrintableFormHeader } from '@/components/shared/PrintableFormHeader';
 import {
   ImprestDetailsTables,
+  ImprestEndorsementBlock,
   ImprestPrintableDocument,
   buildImprestPrintableData,
 } from '@/components/forms/ImprestPrintableDocument';
@@ -337,6 +338,13 @@ export default function BursarySubmissionDetailPage() {
               </div>
 
               {/* Section C: Formal Physical Endorsements & Stamps */}
+              {isImprest && imprestData ? (
+                <ImprestEndorsementBlock
+                  authorizationName={imprestData.authorizationName}
+                  imprestHolderName={imprestData.imprestHolderName}
+                  date={imprestData.date}
+                />
+              ) : (
               <div className="pt-2">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
                   Section C: Formal Physical Endorsement Blocks (Print Layout)
@@ -356,6 +364,7 @@ export default function BursarySubmissionDetailPage() {
                   </div>
                 </div>
               </div>
+              )}
             </CardContent>
           </Card>
 

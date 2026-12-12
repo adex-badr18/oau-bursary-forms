@@ -13,6 +13,7 @@ import { format } from 'date-fns';
 import { PrintableFormHeader } from '@/components/shared/PrintableFormHeader';
 import {
   ImprestDetailsTables,
+  ImprestEndorsementBlock,
   ImprestPrintableDocument,
   buildImprestPrintableData,
 } from '@/components/forms/ImprestPrintableDocument';
@@ -294,6 +295,17 @@ export function MySubmissionDetailView({ backPath }: MySubmissionDetailViewProps
         </Card>
 
         {/* Section C: Formal Physical Endorsements & Stamps (Print View) */}
+        {isImprest && imprestData ? (
+          <Card>
+            <CardContent className="pt-2">
+              <ImprestEndorsementBlock
+                authorizationName={imprestData.authorizationName}
+                imprestHolderName={imprestData.imprestHolderName}
+                date={imprestData.date}
+              />
+            </CardContent>
+          </Card>
+        ) : (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Section C: Formal Physical Endorsement Blocks</CardTitle>
@@ -318,6 +330,7 @@ export function MySubmissionDetailView({ backPath }: MySubmissionDetailViewProps
             </div>
           </CardContent>
         </Card>
+        )}
       </div>
     </div>
     {isImprest && imprestData && <ImprestPrintableDocument data={imprestData} />}
