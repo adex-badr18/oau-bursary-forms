@@ -33,6 +33,10 @@ export type AuditAction =
   | 'EXPENSE_CODE_BULK_UPLOADED'
   | 'EXPENSE_CODE_UPDATED'
   | 'EXPENSE_CODE_STATUS_UPDATED'
+  | 'SUPPLIER_CREATED'
+  | 'SUPPLIER_BULK_UPLOADED'
+  | 'SUPPLIER_UPDATED'
+  | 'SUPPLIER_STATUS_UPDATED'
   | 'FORM_SUBMITTED'
   | 'FORM_PDF_PRINTED'
   | 'FORM_STATUS_UPDATED'
@@ -42,7 +46,7 @@ export type AuditAction =
   | 'USER_LOGOUT'
   | 'USER_PASSWORD_CHANGED';
 
-export type AuditEntityType = 'staff' | 'org_unit' | 'expense_code' | 'fund_code' | 'submission' | 'auth';
+export type AuditEntityType = 'staff' | 'org_unit' | 'expense_code' | 'fund_code' | 'supplier' | 'submission' | 'auth';
 
 // --- Legacy Compatibility Types ---
 
@@ -130,6 +134,26 @@ export interface ExpenseCode {
   code: string; // e.g. "210101"
   description: string;
   category: string;
+  status: EntityStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Supplier {
+  id: string;
+  name: string;
+  code: string; // e.g. "2A004"
+  address: string;
+  category?: string;
+  effectiveDate?: string;
+  expiringDate?: string;
+  email?: string;
+  phoneNumber?: string;
+  taxId?: string;
+  bankName?: string;
+  bankAddress?: string;
+  bankAccountNumber?: string;
+  bankSortCode?: string;
   status: EntityStatus;
   createdAt: string;
   updatedAt: string;

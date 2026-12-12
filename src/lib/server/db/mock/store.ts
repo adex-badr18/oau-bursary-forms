@@ -1,13 +1,15 @@
 import fs from 'fs';
 import path from 'path';
-import type { StaffProfile, OrgUnit, FundCode, ExpenseCode, FormSubmission, AuditLog } from '@/types';
+import type { StaffProfile, OrgUnit, FundCode, ExpenseCode, Supplier, FormSubmission, AuditLog } from '@/types';
 import { buildSeedStaff } from './seedStaff';
+import { buildSeedSuppliers } from './seedSuppliers';
 
 export interface MockDbSnapshot {
   staff: StaffProfile[];
   orgUnits: OrgUnit[];
   fundCodes: FundCode[];
   expenseCodes: ExpenseCode[];
+  suppliers: Supplier[];
   submissions: FormSubmission[];
   auditLogs: AuditLog[];
 }
@@ -261,7 +263,7 @@ class MockDbStore {
   private initialized = false;
 
   constructor() {
-    this.db = { staff: [], orgUnits: [], fundCodes: [], expenseCodes: [], submissions: [], auditLogs: [] };
+    this.db = { staff: [], orgUnits: [], fundCodes: [], expenseCodes: [], suppliers: [], submissions: [], auditLogs: [] };
   }
 
   private load() {
@@ -273,6 +275,10 @@ class MockDbStore {
       if (fs.existsSync(SNAPSHOT_PATH)) {
         const raw = fs.readFileSync(SNAPSHOT_PATH, 'utf-8');
         this.db = JSON.parse(raw) as MockDbSnapshot;
+        if (!Array.isArray(this.db.suppliers) || this.db.suppliers.length === 0) {
+          this.db.suppliers = buildSeedSuppliers();
+          this.persist();
+        }
         return;
       }
     } catch {
@@ -283,10 +289,11 @@ class MockDbStore {
     const orgUnits = SEED_ORG_UNITS;
     const fundCodes = SEED_FUND_CODES;
     const expenseCodes = SEED_EXPENSE_CODES;
+    const suppliers = buildSeedSuppliers();
     const staff = buildSeedStaff(orgUnits);
     const submissions = buildSeedSubmissions(staff, orgUnits, fundCodes);
 
-    this.db = { staff, orgUnits, fundCodes, expenseCodes, submissions, auditLogs: [] };
+    this.db = { staff, orgUnits, fundCodes, expenseCodes, suppliers, submissions, auditLogs: [] };
     this.persist();
   }
 
