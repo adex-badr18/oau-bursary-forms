@@ -4,19 +4,27 @@ import { getSession, apiSuccess, apiError } from '@/lib/server/auth';
 import { staffRepository } from '@/lib/server/db';
 
 const recordSchema = z.object({
-  title: z.string(),
-  firstName: z.string().min(1),
-  lastName: z.string().min(1),
-  middleName: z.string().optional(),
-  staffId: z.string().min(1),
+  title: z.string().default(''),
+  staffName: z.string().min(1),
+  staffCode: z.string().min(1),
   email: z.string().email().regex(/^[a-zA-Z0-9._%+-]+@oauife\.edu\.ng$/, 'Must be an @oauife.edu.ng email'),
-  phone: z.string().min(1),
+  phoneNumber: z.string().min(1),
   designation: z.string().min(1),
-  nin: z.string().length(11, 'NIN must be 11 digits').regex(/^\d+$/),
-  salaryType: z.enum(['CONTISS', 'CONUASS', 'CONMESS', 'CONPASS', 'CONTOPS', 'CONRAISS']),
-  salaryGrade: z.string().min(1),
-  salaryLevel: z.string().min(1),
-  salaryStep: z.string().min(1),
+  sex: z.string().default(''),
+  grade: z.string().min(1),
+  step: z.string().min(1),
+  dateOfBirth: z.string().default(''),
+  payrollStatus: z.string().default('Active'),
+  faculty: z.string().default(''),
+  dept: z.string().default(''),
+  employeeCat: z.string().default('SENIOR STAFF'),
+  dateOfEmp: z.string().default(''),
+  dateOfAssum: z.string().default(''),
+  appStatus: z.string().default('PERMANENT'),
+  terminalDate: z.string().default(''),
+  bankName: z.string().default(''),
+  accountNo: z.string().default(''),
+  salaryGroup: z.string().default('MAIN CAMPUS'),
   orgUnitId: z.string().min(1),
 });
 
@@ -40,11 +48,11 @@ export async function POST(request: NextRequest) {
     const data = parsed.data;
     const errors: string[] = [];
     if (emailSet.has(data.email.toLowerCase())) errors.push(`Email ${data.email} already exists in DB`);
-    if (staffIdSet.has(data.staffId)) errors.push(`Staff ID ${data.staffId} already exists in DB`);
+    if (staffIdSet.has(data.staffCode)) errors.push(`Staff Code ${data.staffCode} already exists in DB`);
     if (fileEmailSet.has(data.email.toLowerCase())) errors.push(`Duplicate email in file: ${data.email}`);
-    if (fileStaffIdSet.has(data.staffId)) errors.push(`Duplicate staff ID in file: ${data.staffId}`);
+    if (fileStaffIdSet.has(data.staffCode)) errors.push(`Duplicate staff code in file: ${data.staffCode}`);
     fileEmailSet.add(data.email.toLowerCase());
-    fileStaffIdSet.add(data.staffId);
+    fileStaffIdSet.add(data.staffCode);
     if (errors.length > 0) return { row: idx + 1, valid: false, errors };
     return { row: idx + 1, valid: true, data };
   });

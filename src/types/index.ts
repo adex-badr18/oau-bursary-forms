@@ -69,20 +69,31 @@ export type EntityStatus = 'ACTIVE' | 'INACTIVE' | 'active' | 'inactive';
 
 export interface StaffProfile {
   id: string;
-  title: StaffTitle;
-  firstName: string;
-  lastName: string;
-  middleName?: string;
-  fullName: string; // computed: `${title} ${firstName} ${middleName ? middleName + ' ' : ''}${lastName}`
-  staffId: string; // e.g. P.14205
-  email: string; // institutional @oauife.edu.ng
-  phone: string;
-  designation: string; // e.g. Senior Lecturer
-  nin: string; // 11 digits
-  salaryType: SalaryType;
-  salaryGrade: string; // e.g. CONTISS 08
-  salaryLevel: string; // e.g. 08
-  salaryStep: string; // e.g. 05
+  sn?: number;
+  staffCode: string; // CSV: StaffCode (e.g. TI168438)
+  staffId: string; // kept in sync with staffCode for auth/submission compatibility
+  title: string; // CSV: Title (e.g. DR., MR., MRS., PROF.)
+  staffName: string; // CSV: Staff Name (also used as Account Name)
+  fullName: string; // display name / Account Name
+  sex: string; // CSV: Sex
+  grade: string; // CSV: Grade (e.g. 05)
+  step: string; // CSV: Step (e.g. 06)
+  dateOfBirth: string; // CSV: DOfBirth
+  payrollStatus: string; // CSV: Payroll Status
+  faculty: string; // CSV: Faculty
+  dept: string; // CSV: Dept
+  employeeCat: string; // CSV: EmployeeCat
+  designation: string; // CSV: Designation
+  dateOfEmp: string; // CSV: DateofEmp
+  dateOfAssum: string; // CSV: DateofAssum
+  appStatus: string; // CSV: App. Status
+  terminalDate: string; // CSV: Terminal Date
+  bankName: string; // CSV: Bank Name
+  accountNo: string; // CSV: Account No
+  salaryGroup: string; // CSV: SalaryGroup
+  phoneNumber: string; // CSV: Phone Number
+  phone: string; // kept in sync with phoneNumber
+  email: string; // CSV: Email
   orgUnitId: string;
   role: UserRole;
   bursaryUnit?: BursaryUnit;
@@ -126,16 +137,23 @@ export interface ExpenseCode {
 
 export interface StaffSnapshot {
   staffId: string;
-  title: StaffTitle;
+  staffCode?: string;
+  title: string;
   fullName: string;
   designation: string;
-  nin: string;
   phone: string;
   email: string;
-  salaryType: SalaryType;
-  salaryGrade: string;
-  salaryLevel: string;
-  salaryStep: string;
+  grade?: string;
+  step?: string;
+  faculty?: string;
+  dept?: string;
+  bankName?: string;
+  accountNo?: string;
+  nin?: string;
+  salaryType?: SalaryType;
+  salaryGrade?: string;
+  salaryLevel?: string;
+  salaryStep?: string;
   department: string;
   departmentId: string;
   centreCode: string;

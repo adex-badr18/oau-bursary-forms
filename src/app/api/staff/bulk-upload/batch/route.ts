@@ -18,7 +18,9 @@ export async function POST(request: NextRequest) {
 
   const enriched = records.map(r => ({
     ...r,
-    fullName: [r.title, r.firstName, r.middleName, r.lastName].filter(Boolean).join(' '),
+    staffId: r.staffCode,
+    phone: r.phoneNumber,
+    fullName: `${r.title} ${r.staffName}`.trim(),
     passwordHash: hashPassword('Staff@1234'),
     mustChangePassword: true,
   }));

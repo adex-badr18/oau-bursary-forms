@@ -14,8 +14,10 @@ export class MockStaffRepository implements IStaffRepository {
         s.fullName.toLowerCase().includes(q) ||
         s.email.toLowerCase().includes(q) ||
         s.staffId.toLowerCase().includes(q) ||
+        s.staffCode.toLowerCase().includes(q) ||
         s.designation.toLowerCase().includes(q) ||
-        (s.salaryType && s.salaryType.toLowerCase().includes(q))
+        (s.faculty && s.faculty.toLowerCase().includes(q)) ||
+        (s.dept && s.dept.toLowerCase().includes(q))
       );
     }
     if (params.status) {

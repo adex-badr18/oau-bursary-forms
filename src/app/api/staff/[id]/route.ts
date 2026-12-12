@@ -4,18 +4,20 @@ import { getSession, apiSuccess, apiError } from '@/lib/server/auth';
 import { staffRepository, auditLogRepository } from '@/lib/server/db';
 
 const updateSchema = z.object({
-  title: z.enum(['Prof.', 'Dr.', 'Mr.', 'Mrs.', 'Ms.', 'Engr.', 'Pharm.', 'Arch.']).optional(),
-  firstName: z.string().min(1).optional(),
-  lastName: z.string().min(1).optional(),
-  middleName: z.string().optional(),
+  title: z.string().min(1).optional(),
+  staffName: z.string().min(1).optional(),
   email: z.string().email().regex(/^[a-zA-Z0-9._%+-]+@oauife\.edu\.ng$/, 'Must be an @oauife.edu.ng email').optional(),
-  phone: z.string().min(1).optional(),
+  phoneNumber: z.string().min(1).optional(),
   designation: z.string().min(1).optional(),
-  nin: z.string().length(11, 'NIN must be exactly 11 digits').regex(/^\d+$/).optional(),
-  salaryType: z.enum(['CONTISS', 'CONUASS', 'CONMESS', 'CONPASS', 'CONTOPS', 'CONRAISS']).optional(),
-  salaryGrade: z.string().min(1).optional(),
-  salaryLevel: z.string().min(1).optional(),
-  salaryStep: z.string().min(1).optional(),
+  sex: z.string().optional(),
+  grade: z.string().min(1).optional(),
+  step: z.string().min(1).optional(),
+  faculty: z.string().optional(),
+  dept: z.string().optional(),
+  employeeCat: z.string().optional(),
+  bankName: z.string().optional(),
+  accountNo: z.string().optional(),
+  salaryGroup: z.string().optional(),
   orgUnitId: z.string().min(1).optional(),
   role: z.enum(['superadmin', 'staff', 'bursary']).optional(),
   status: z.enum(['active', 'inactive', 'ACTIVE', 'INACTIVE']).optional().transform(v => v ? (v.toUpperCase() as 'ACTIVE' | 'INACTIVE') : undefined),
@@ -52,12 +54,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
 
   const updateData = { ...parsed.data } as Partial<typeof existing>;
-  if (parsed.data.firstName || parsed.data.lastName || parsed.data.title || parsed.data.middleName !== undefined) {
+  if (parsed.data.phoneNumber) {
+    updateData.phone = parsed.data.phoneNumber;
+  }
+  if (parsed.data.staffName || parsed.data.title) {
     const title = parsed.data.title ?? existing.title;
-    const firstName = parsed.data.firstName ?? existing.firstName;
-    const middleName = parsed.data.middleName !== undefined ? parsed.data.middleName : existing.middleName;
-    const lastName = parsed.data.lastName ?? existing.lastName;
-    updateData.fullName = [title, firstName, middleName, lastName].filter(Boolean).join(' ');
+    const staffName = parsed.data.staffName ?? existing.staffName;
+    updateData.fullName = `${title} ${staffName}`.trim();
   }
 
   const updated = await staffRepository.update(id, updateData);

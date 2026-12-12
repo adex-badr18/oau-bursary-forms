@@ -64,19 +64,19 @@ function AdminStaffContent() {
   const [registerLoading, setRegisterLoading] = useState(false);
   const [registerError, setRegisterError] = useState('');
   const [formStaff, setFormStaff] = useState({
-    title: 'Mr.' as StaffTitle,
-    firstName: '',
-    middleName: '',
-    lastName: '',
-    staffId: '',
+    title: 'MR.',
+    staffName: '',
+    staffCode: '',
     email: '',
-    phone: '',
+    phoneNumber: '',
     designation: '',
-    nin: '',
-    salaryType: 'CONTISS' as SalaryType,
-    salaryGrade: 'CONTISS 08',
-    salaryLevel: '08',
-    salaryStep: '01',
+    sex: 'Male',
+    grade: '08',
+    step: '01',
+    faculty: '',
+    dept: '',
+    bankName: '',
+    accountNo: '',
     orgUnitId: '',
     role: 'staff' as UserRole,
     bursaryUnit: undefined as BursaryUnit | undefined,
@@ -158,19 +158,19 @@ function AdminStaffContent() {
       if (res.ok && json.success) {
         setIsRegisterOpen(false);
         setFormStaff({
-          title: 'Mr.',
-          firstName: '',
-          middleName: '',
-          lastName: '',
-          staffId: '',
+          title: 'MR.',
+          staffName: '',
+          staffCode: '',
           email: '',
-          phone: '',
+          phoneNumber: '',
           designation: '',
-          nin: '',
-          salaryType: 'CONTISS',
-          salaryGrade: 'CONTISS 08',
-          salaryLevel: '08',
-          salaryStep: '01',
+          sex: 'Male',
+          grade: '08',
+          step: '01',
+          faculty: '',
+          dept: '',
+          bankName: '',
+          accountNo: '',
           orgUnitId: orgUnits[0]?.id || '',
           role: 'staff',
           bursaryUnit: undefined,
@@ -203,21 +203,21 @@ function AdminStaffContent() {
         const ws = wb.Sheets[wsname];
         const data = XLSX.utils.sheet_to_json(ws) as any[];
 
-        // Normalize headers
+        // Normalize headers (supports bursary_form_staff_list.csv columns)
         const normalized = data.map((row) => ({
-          title: row['Title'] || row['title'] || 'Mr.',
-          firstName: row['FirstName'] || row['firstName'] || row['First Name'] || '',
-          middleName: row['MiddleName'] || row['middleName'] || row['Middle Name'] || '',
-          lastName: row['LastName'] || row['lastName'] || row['Last Name'] || '',
-          staffId: String(row['StaffID'] || row['staffId'] || row['Staff ID'] || '').trim(),
+          title: String(row['Title'] || row['title'] || 'MR.').trim(),
+          staffName: String(row['Staff Name'] || row['staffName'] || row['Full Name'] || '').trim(),
+          staffCode: String(row['StaffCode'] || row['staffCode'] || row['StaffID'] || '').trim(),
           email: String(row['Email'] || row['email'] || '').trim().toLowerCase(),
-          phone: String(row['Phone'] || row['phone'] || '').trim(),
-          designation: row['Designation'] || row['designation'] || '',
-          nin: String(row['NIN'] || row['nin'] || '').trim(),
-          salaryType: row['SalaryType'] || row['salaryType'] || 'CONTISS',
-          salaryGrade: row['SalaryGrade'] || row['salaryGrade'] || 'CONTISS 08',
-          salaryLevel: String(row['SalaryLevel'] || row['salaryLevel'] || '08'),
-          salaryStep: String(row['SalaryStep'] || row['salaryStep'] || '01'),
+          phoneNumber: String(row['Phone Number'] || row['phoneNumber'] || row['Phone'] || '').trim(),
+          designation: String(row['Designation'] || row['designation'] || '').trim(),
+          sex: String(row['Sex'] || row['sex'] || '').trim(),
+          grade: String(row['Grade'] || row['grade'] || '08').trim(),
+          step: String(row['Step'] || row['step'] || '01').trim(),
+          faculty: String(row['Faculty'] || row['faculty'] || '').trim(),
+          dept: String(row['Dept'] || row['dept'] || '').trim(),
+          bankName: String(row['Bank Name'] || row['bankName'] || '').trim(),
+          accountNo: String(row['Account No'] || row['accountNo'] || '').trim(),
           orgUnitId: row['OrgUnitId'] || row['orgUnitId'] || orgUnits[0]?.id || '',
         }));
 
@@ -316,35 +316,35 @@ function AdminStaffContent() {
   const handleDownloadTemplate = () => {
     const sample = [
       {
-        Title: 'Dr.',
-        FirstName: 'Oluwaseun',
-        MiddleName: 'Ade',
-        LastName: 'Adeyemi',
-        StaffID: 'P.18901',
+        Title: 'DR.',
+        'Staff Name': 'ADEWALE OLUWASEUN ADEYEMI',
+        StaffCode: 'TI18901',
         Email: 'oluwaseun.adeyemi@oauife.edu.ng',
-        Phone: '08031234567',
-        Designation: 'Senior Lecturer',
-        NIN: '12345678901',
-        SalaryType: 'CONUASS',
-        SalaryGrade: 'CONUASS 05',
-        SalaryLevel: '05',
-        SalaryStep: '03',
+        'Phone Number': '08031234567',
+        Designation: 'SENIOR LECTURER',
+        Sex: 'Male',
+        Grade: '05',
+        Step: '03',
+        Faculty: 'TECHNOLOGY',
+        Dept: 'COMPUTER SCIENCE',
+        'Bank Name': 'First Bank of Nigeria Plc',
+        'Account No': '2001234567',
         OrgUnitId: orgUnits[0]?.id || 'org-csc-dept',
       },
       {
-        Title: 'Mr.',
-        FirstName: 'Babatunde',
-        MiddleName: '',
-        LastName: 'Ojo',
-        StaffID: 'P.18902',
+        Title: 'MR.',
+        'Staff Name': 'BABATUNDE OJO',
+        StaffCode: 'TI18902',
         Email: 'babatunde.ojo@oauife.edu.ng',
-        Phone: '08039876543',
-        Designation: 'Senior Executive Officer',
-        NIN: '98765432101',
-        SalaryType: 'CONTISS',
-        SalaryGrade: 'CONTISS 09',
-        SalaryLevel: '09',
-        SalaryStep: '04',
+        'Phone Number': '08039876543',
+        Sex: 'Male',
+        Designation: 'SENIOR EXECUTIVE OFFICER',
+        Grade: '09',
+        Step: '04',
+        Faculty: 'BURSARY',
+        Dept: 'EXPENDITURE',
+        'Bank Name': 'Guaranty Trust Bank Plc',
+        'Account No': '0037321049',
         OrgUnitId: orgUnits[1]?.id || 'org-phy-dept',
       },
     ];
@@ -539,35 +539,27 @@ function AdminStaffContent() {
                 <div className="grid grid-cols-4 gap-3">
                   <div>
                     <Label htmlFor="title" className="text-xs">Title</Label>
-                    <Select value={formStaff.title} onValueChange={(v) => setFormStaff({ ...formStaff, title: v as StaffTitle })}>
+                    <Select value={formStaff.title} onValueChange={(v) => setFormStaff({ ...formStaff, title: v })}>
                       <SelectTrigger id="title">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {['Prof.', 'Dr.', 'Mr.', 'Mrs.', 'Ms.', 'Engr.', 'Pharm.', 'Arch.'].map((t) => (
+                        {['PROF.', 'DR.', 'MR.', 'MRS.', 'MISS.', 'MS.', 'ENGR.', 'PHARM.'].map((t) => (
                           <SelectItem key={t} value={t}>{t}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
-                  <div>
-                    <Label htmlFor="firstName" className="text-xs">First Name *</Label>
-                    <Input id="firstName" value={formStaff.firstName} onChange={(e) => setFormStaff({ ...formStaff, firstName: e.target.value })} required />
-                  </div>
-                  <div>
-                    <Label htmlFor="middleName" className="text-xs">Middle Name</Label>
-                    <Input id="middleName" value={formStaff.middleName} onChange={(e) => setFormStaff({ ...formStaff, middleName: e.target.value })} />
-                  </div>
-                  <div>
-                    <Label htmlFor="lastName" className="text-xs">Last Name *</Label>
-                    <Input id="lastName" value={formStaff.lastName} onChange={(e) => setFormStaff({ ...formStaff, lastName: e.target.value })} required />
+                  <div className="col-span-3">
+                    <Label htmlFor="staffName" className="text-xs">Staff Name (Full Name) *</Label>
+                    <Input id="staffName" placeholder="e.g. ADEYEMI BABATUNDE" value={formStaff.staffName} onChange={(e) => setFormStaff({ ...formStaff, staffName: e.target.value })} required />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <Label htmlFor="staffId" className="text-xs">Staff ID / Payroll No. *</Label>
-                    <Input id="staffId" placeholder="e.g. P.14205" value={formStaff.staffId} onChange={(e) => setFormStaff({ ...formStaff, staffId: e.target.value })} required />
+                    <Label htmlFor="staffCode" className="text-xs">Staff Code *</Label>
+                    <Input id="staffCode" placeholder="e.g. TI168438" value={formStaff.staffCode} onChange={(e) => setFormStaff({ ...formStaff, staffCode: e.target.value })} required />
                   </div>
                   <div>
                     <Label htmlFor="email" className="text-xs">Institutional Email (@oauife.edu.ng) *</Label>
@@ -577,42 +569,41 @@ function AdminStaffContent() {
 
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <Label htmlFor="phone" className="text-xs">Phone Number *</Label>
-                    <Input id="phone" placeholder="0803..." value={formStaff.phone} onChange={(e) => setFormStaff({ ...formStaff, phone: e.target.value })} required />
+                    <Label htmlFor="phoneNumber" className="text-xs">Phone Number *</Label>
+                    <Input id="phoneNumber" placeholder="0803..." value={formStaff.phoneNumber} onChange={(e) => setFormStaff({ ...formStaff, phoneNumber: e.target.value })} required />
                   </div>
                   <div>
-                    <Label htmlFor="nin" className="text-xs">NIN (11 Digits) *</Label>
-                    <Input id="nin" maxLength={11} placeholder="12345678901" value={formStaff.nin} onChange={(e) => setFormStaff({ ...formStaff, nin: e.target.value })} required />
+                    <Label htmlFor="sex" className="text-xs">Sex</Label>
+                    <Select value={formStaff.sex} onValueChange={(v) => setFormStaff({ ...formStaff, sex: v })}>
+                      <SelectTrigger id="sex"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Male">Male</SelectItem>
+                        <SelectItem value="Female">Female</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div>
                     <Label htmlFor="designation" className="text-xs">Designation / Post *</Label>
-                    <Input id="designation" placeholder="e.g. Senior Lecturer" value={formStaff.designation} onChange={(e) => setFormStaff({ ...formStaff, designation: e.target.value })} required />
+                    <Input id="designation" placeholder="e.g. LECTURER I" value={formStaff.designation} onChange={(e) => setFormStaff({ ...formStaff, designation: e.target.value })} required />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-4 gap-3">
                   <div>
-                    <Label htmlFor="salaryType" className="text-xs">Salary Type</Label>
-                    <Select value={formStaff.salaryType} onValueChange={(v) => setFormStaff({ ...formStaff, salaryType: v as SalaryType })}>
-                      <SelectTrigger id="salaryType"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {['CONTISS', 'CONUASS', 'CONMESS', 'CONPASS', 'CONTOPS', 'CONRAISS'].map((s) => (
-                          <SelectItem key={s} value={s}>{s}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Label htmlFor="grade" className="text-xs">Grade *</Label>
+                    <Input id="grade" value={formStaff.grade} onChange={(e) => setFormStaff({ ...formStaff, grade: e.target.value })} required />
                   </div>
                   <div>
-                    <Label htmlFor="salaryGrade" className="text-xs">Salary Grade</Label>
-                    <Input id="salaryGrade" value={formStaff.salaryGrade} onChange={(e) => setFormStaff({ ...formStaff, salaryGrade: e.target.value })} required />
+                    <Label htmlFor="step" className="text-xs">Step *</Label>
+                    <Input id="step" value={formStaff.step} onChange={(e) => setFormStaff({ ...formStaff, step: e.target.value })} required />
                   </div>
                   <div>
-                    <Label htmlFor="salaryLevel" className="text-xs">Level</Label>
-                    <Input id="salaryLevel" value={formStaff.salaryLevel} onChange={(e) => setFormStaff({ ...formStaff, salaryLevel: e.target.value })} required />
+                    <Label htmlFor="bankName" className="text-xs">Bank Name</Label>
+                    <Input id="bankName" placeholder="e.g. First Bank Plc" value={formStaff.bankName} onChange={(e) => setFormStaff({ ...formStaff, bankName: e.target.value })} />
                   </div>
                   <div>
-                    <Label htmlFor="salaryStep" className="text-xs">Step</Label>
-                    <Input id="salaryStep" value={formStaff.salaryStep} onChange={(e) => setFormStaff({ ...formStaff, salaryStep: e.target.value })} required />
+                    <Label htmlFor="accountNo" className="text-xs">Account No</Label>
+                    <Input id="accountNo" maxLength={10} placeholder="10 digits" value={formStaff.accountNo} onChange={(e) => setFormStaff({ ...formStaff, accountNo: e.target.value })} />
                   </div>
                 </div>
 
@@ -762,7 +753,7 @@ function AdminStaffContent() {
                         <td className="px-4 py-3 text-slate-700">{staff.designation}</td>
                         <td className="px-4 py-3 text-slate-600">{getUnitName(staff.orgUnitId)}</td>
                         <td className="px-4 py-3 text-slate-600">
-                          {staff.salaryGrade} (St. {staff.salaryStep})
+                          GL {staff.grade} (Step {staff.step})
                         </td>
                         <td className="px-4 py-3">
                           <Badge variant="outline" className="capitalize text-[10px]">

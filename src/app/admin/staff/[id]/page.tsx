@@ -63,18 +63,16 @@ export default function StaffDetailsPage({ params }: PageProps) {
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState('');
   const [editForm, setEditForm] = useState({
-    title: 'Mr.' as StaffTitle,
-    firstName: '',
-    middleName: '',
-    lastName: '',
+    title: 'MR.',
+    staffName: '',
     email: '',
-    phone: '',
-    nin: '',
+    phoneNumber: '',
+    sex: 'Male',
     designation: '',
-    salaryType: 'CONTISS' as SalaryType,
-    salaryGrade: '',
-    salaryLevel: '',
-    salaryStep: '',
+    grade: '',
+    step: '',
+    bankName: '',
+    accountNo: '',
     orgUnitId: '',
     role: 'staff' as UserRole,
     bursaryUnit: '' as BursaryUnit | '',
@@ -124,17 +122,15 @@ export default function StaffDetailsPage({ params }: PageProps) {
     setEditError('');
     setEditForm({
       title: staff.title,
-      firstName: staff.firstName,
-      middleName: staff.middleName || '',
-      lastName: staff.lastName,
+      staffName: staff.staffName,
       email: staff.email,
-      phone: staff.phone,
-      nin: staff.nin,
+      phoneNumber: staff.phoneNumber || staff.phone,
+      sex: staff.sex || 'Male',
       designation: staff.designation,
-      salaryType: staff.salaryType,
-      salaryGrade: staff.salaryGrade,
-      salaryLevel: staff.salaryLevel,
-      salaryStep: staff.salaryStep,
+      grade: staff.grade,
+      step: staff.step,
+      bankName: staff.bankName || '',
+      accountNo: staff.accountNo || '',
       orgUnitId: staff.orgUnitId,
       role: staff.role,
       bursaryUnit: staff.bursaryUnit || '',
@@ -152,17 +148,15 @@ export default function StaffDetailsPage({ params }: PageProps) {
     try {
       const payload: Record<string, unknown> = {
         title: editForm.title,
-        firstName: editForm.firstName.trim(),
-        middleName: editForm.middleName.trim() || undefined,
-        lastName: editForm.lastName.trim(),
+        staffName: editForm.staffName.trim(),
         email: editForm.email.trim().toLowerCase(),
-        phone: editForm.phone.trim(),
-        nin: editForm.nin.trim(),
+        phoneNumber: editForm.phoneNumber.trim(),
+        sex: editForm.sex,
         designation: editForm.designation.trim(),
-        salaryType: editForm.salaryType,
-        salaryGrade: editForm.salaryGrade.trim(),
-        salaryLevel: editForm.salaryLevel.trim(),
-        salaryStep: editForm.salaryStep.trim(),
+        grade: editForm.grade.trim(),
+        step: editForm.step.trim(),
+        bankName: editForm.bankName.trim(),
+        accountNo: editForm.accountNo.trim(),
         orgUnitId: editForm.orgUnitId,
         role: editForm.role,
         status: editForm.status,
@@ -339,8 +333,12 @@ export default function StaffDetailsPage({ params }: PageProps) {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 rounded-full bg-indigo-500/20 border-2 border-indigo-400 flex items-center justify-center text-xl font-bold">
-                {staff.firstName[0]}
-                {staff.lastName[0]}
+                {(staff.staffName || staff.fullName)
+                  .split(' ')
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((p) => p[0])
+                  .join('')}
               </div>
               <div>
                 <div className="flex items-center gap-2.5">
@@ -391,18 +389,16 @@ export default function StaffDetailsPage({ params }: PageProps) {
           </CardHeader>
           <CardContent className="pt-4 space-y-3 text-xs">
             <div className="flex justify-between py-1.5 border-b border-slate-50">
-              <span className="text-slate-500">Academic / Salutation Title</span>
+              <span className="text-slate-500">Title</span>
               <span className="font-semibold text-slate-900">{staff.title}</span>
             </div>
             <div className="flex justify-between py-1.5 border-b border-slate-50">
-              <span className="text-slate-500">First & Middle Names</span>
-              <span className="font-medium text-slate-900">
-                {staff.firstName} {staff.middleName || ''}
-              </span>
+              <span className="text-slate-500">Staff Name</span>
+              <span className="font-medium text-slate-900">{staff.staffName}</span>
             </div>
             <div className="flex justify-between py-1.5 border-b border-slate-50">
-              <span className="text-slate-500">Surname / Last Name</span>
-              <span className="font-medium text-slate-900">{staff.lastName}</span>
+              <span className="text-slate-500">Sex</span>
+              <span className="font-medium text-slate-900">{staff.sex || '—'}</span>
             </div>
             <div className="flex justify-between py-1.5 border-b border-slate-50">
               <span className="text-slate-500 flex items-center gap-1.5">
@@ -414,13 +410,13 @@ export default function StaffDetailsPage({ params }: PageProps) {
               <span className="text-slate-500 flex items-center gap-1.5">
                 <Phone className="w-3.5 h-3.5 text-slate-400" /> Phone Number
               </span>
-              <span className="font-mono text-slate-900">{staff.phone}</span>
+              <span className="font-mono text-slate-900">{staff.phoneNumber || staff.phone}</span>
             </div>
             <div className="flex justify-between py-1.5">
               <span className="text-slate-500 flex items-center gap-1.5">
-                <FileBadge className="w-3.5 h-3.5 text-slate-400" /> National Identity Number (NIN)
+                <FileBadge className="w-3.5 h-3.5 text-slate-400" /> Staff Code
               </span>
-              <span className="font-mono font-semibold text-slate-900 tracking-wider">{staff.nin}</span>
+              <span className="font-mono font-semibold text-slate-900 tracking-wider">{staff.staffCode || staff.staffId}</span>
             </div>
           </CardContent>
         </Card>
@@ -477,22 +473,22 @@ export default function StaffDetailsPage({ params }: PageProps) {
           </CardHeader>
           <CardContent className="pt-4 space-y-3 text-xs">
             <div className="flex justify-between py-1.5 border-b border-slate-50">
-              <span className="text-slate-500">Salary Scale Structure</span>
+              <span className="text-slate-500">Salary Group</span>
               <Badge className="font-mono font-bold bg-blue-100 text-blue-800 border-blue-200 text-[11px]">
-                {staff.salaryType}
+                {staff.salaryGroup || 'MAIN CAMPUS'}
               </Badge>
             </div>
             <div className="flex justify-between py-1.5 border-b border-slate-50">
-              <span className="text-slate-500">Salary Grade Classification</span>
-              <span className="font-semibold text-slate-900">{staff.salaryGrade}</span>
+              <span className="text-slate-500">Grade / Step</span>
+              <span className="font-semibold text-slate-900">GL {staff.grade} (Step {staff.step})</span>
             </div>
             <div className="flex justify-between py-1.5 border-b border-slate-50">
-              <span className="text-slate-500">Salary Level</span>
-              <span className="font-mono font-semibold text-slate-900">{staff.salaryLevel}</span>
+              <span className="text-slate-500">Bank Name</span>
+              <span className="font-medium text-slate-900">{staff.bankName || '—'}</span>
             </div>
             <div className="flex justify-between py-1.5">
-              <span className="text-slate-500">Grade Step Increment</span>
-              <span className="font-mono font-semibold text-slate-900">Step {staff.salaryStep}</span>
+              <span className="text-slate-500">Account Number</span>
+              <span className="font-mono font-semibold text-slate-900">{staff.accountNo || '—'}</span>
             </div>
           </CardContent>
         </Card>
@@ -570,35 +566,18 @@ export default function StaffDetailsPage({ params }: PageProps) {
                   >
                     <SelectTrigger id="edit-title"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {['Prof.', 'Dr.', 'Mr.', 'Mrs.', 'Ms.', 'Engr.', 'Pharm.', 'Arch.'].map((t) => (
+                      {['PROF.', 'DR.', 'MR.', 'MRS.', 'MISS.', 'MS.', 'ENGR.', 'PHARM.'].map((t) => (
                         <SelectItem key={t} value={t}>{t}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
-                <div>
-                  <Label htmlFor="edit-firstName" className="text-xs">First Name *</Label>
+                <div className="col-span-3">
+                  <Label htmlFor="edit-staffName" className="text-xs">Staff Name (Full Name) *</Label>
                   <Input
-                    id="edit-firstName"
-                    value={editForm.firstName}
-                    onChange={(e) => setEditForm({ ...editForm, firstName: e.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="edit-middleName" className="text-xs">Middle Name</Label>
-                  <Input
-                    id="edit-middleName"
-                    value={editForm.middleName}
-                    onChange={(e) => setEditForm({ ...editForm, middleName: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="edit-lastName" className="text-xs">Last Name *</Label>
-                  <Input
-                    id="edit-lastName"
-                    value={editForm.lastName}
-                    onChange={(e) => setEditForm({ ...editForm, lastName: e.target.value })}
+                    id="edit-staffName"
+                    value={editForm.staffName}
+                    onChange={(e) => setEditForm({ ...editForm, staffName: e.target.value })}
                     required
                   />
                 </div>
@@ -619,20 +598,20 @@ export default function StaffDetailsPage({ params }: PageProps) {
                   <Label htmlFor="edit-phone" className="text-xs">Phone Number *</Label>
                   <Input
                     id="edit-phone"
-                    value={editForm.phone}
-                    onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                    value={editForm.phoneNumber}
+                    onChange={(e) => setEditForm({ ...editForm, phoneNumber: e.target.value })}
                     required
                   />
                 </div>
                 <div>
-                  <Label htmlFor="edit-nin" className="text-xs">NIN (11 Digits) *</Label>
-                  <Input
-                    id="edit-nin"
-                    value={editForm.nin}
-                    maxLength={11}
-                    onChange={(e) => setEditForm({ ...editForm, nin: e.target.value })}
-                    required
-                  />
+                  <Label htmlFor="edit-sex" className="text-xs">Sex</Label>
+                  <Select value={editForm.sex} onValueChange={(v) => setEditForm({ ...editForm, sex: v })}>
+                    <SelectTrigger id="edit-sex"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Male">Male</SelectItem>
+                      <SelectItem value="Female">Female</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
             </div>
@@ -717,47 +696,41 @@ export default function StaffDetailsPage({ params }: PageProps) {
 
             {/* Section 3: Remuneration Structure */}
             <div>
-              <h3 className="font-bold text-slate-900 border-b border-slate-200 pb-1 mb-2.5">3. Remuneration & Payroll</h3>
+              <h3 className="font-bold text-slate-900 border-b border-slate-200 pb-1 mb-2.5">3. Remuneration & Bank Details</h3>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                  <Label htmlFor="edit-salaryType" className="text-xs">Salary Scale *</Label>
-                  <Select
-                    value={editForm.salaryType}
-                    onValueChange={(v) => setEditForm({ ...editForm, salaryType: v as SalaryType })}
-                  >
-                    <SelectTrigger id="edit-salaryType"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {['CONTISS', 'CONUASS', 'CONMESS', 'CONPASS', 'CONTOPS', 'CONRAISS'].map((s) => (
-                        <SelectItem key={s} value={s}>{s}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label htmlFor="edit-salaryGrade" className="text-xs">Grade (e.g. CONUASS 05) *</Label>
+                  <Label htmlFor="edit-grade" className="text-xs">Grade *</Label>
                   <Input
-                    id="edit-salaryGrade"
-                    value={editForm.salaryGrade}
-                    onChange={(e) => setEditForm({ ...editForm, salaryGrade: e.target.value })}
+                    id="edit-grade"
+                    value={editForm.grade}
+                    onChange={(e) => setEditForm({ ...editForm, grade: e.target.value })}
                     required
                   />
                 </div>
                 <div>
-                  <Label htmlFor="edit-salaryLevel" className="text-xs">Level (e.g. 05) *</Label>
+                  <Label htmlFor="edit-step" className="text-xs">Step *</Label>
                   <Input
-                    id="edit-salaryLevel"
-                    value={editForm.salaryLevel}
-                    onChange={(e) => setEditForm({ ...editForm, salaryLevel: e.target.value })}
+                    id="edit-step"
+                    value={editForm.step}
+                    onChange={(e) => setEditForm({ ...editForm, step: e.target.value })}
                     required
                   />
                 </div>
                 <div>
-                  <Label htmlFor="edit-salaryStep" className="text-xs">Step (e.g. 03) *</Label>
+                  <Label htmlFor="edit-bankName" className="text-xs">Bank Name</Label>
                   <Input
-                    id="edit-salaryStep"
-                    value={editForm.salaryStep}
-                    onChange={(e) => setEditForm({ ...editForm, salaryStep: e.target.value })}
-                    required
+                    id="edit-bankName"
+                    value={editForm.bankName}
+                    onChange={(e) => setEditForm({ ...editForm, bankName: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="edit-accountNo" className="text-xs">Account Number</Label>
+                  <Input
+                    id="edit-accountNo"
+                    maxLength={10}
+                    value={editForm.accountNo}
+                    onChange={(e) => setEditForm({ ...editForm, accountNo: e.target.value })}
                   />
                 </div>
               </div>

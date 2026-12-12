@@ -1,14 +1,17 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams, usePathname } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, FileText, List, Printer } from 'lucide-react';
-import { formTypeLabels } from '@/types';
-import { FormType } from '@/types';
+import { CheckCircle2, FileText, List, Loader2, Printer } from 'lucide-react';
+import { formTypeLabels, type FormSubmission, type FormType } from '@/types';
 import { getPortalRoutes } from '@/lib/utils';
+import {
+  ImprestPrintableDocument,
+  buildImprestPrintableData,
+} from '@/components/forms/ImprestPrintableDocument';
 
 function SubmissionSuccessContent() {
   const pathname = usePathname();
@@ -19,6 +22,40 @@ function SubmissionSuccessContent() {
 
   const routes = getPortalRoutes(pathname);
   const referenceNumber = refParam || 'CA-2026-0001';
+  const isImprest = formType === 'imprest-holder';
+
+  const [submission, setSubmission] = useState<FormSubmission | null>(null);
+  const [isLoadingSubmission, setIsLoadingSubmission] = useState(Boolean(isImprest && subId));
+
+  useEffect(() => {
+    if (!isImprest || !subId) {
+      setIsLoadingSubmission(false);
+      return;
+    }
+
+    let isMounted = true;
+    async function loadSubmission() {
+      setIsLoadingSubmission(true);
+      try {
+        const res = await fetch(`/api/submissions/${subId}`);
+        const json = await res.json();
+        if (isMounted && res.ok && json.success && json.data) {
+          setSubmission(json.data);
+        }
+      } catch {
+        // Non-fatal
+      } finally {
+        if (isMounted) setIsLoadingSubmission(false);
+      }
+    }
+
+    loadSubmission();
+    return () => {
+      isMounted = false;
+    };
+  }, [isImprest, subId]);
+
+  const imprestData = isImprest && submission ? buildImprestPrintableData(submission) : null;
 
   const detailsHref = `${routes.mySubmissionDetailBasePath}/${subId}`;
   const trackLabel = 'Track in My Submissions';
@@ -30,7 +67,8 @@ function SubmissionSuccessContent() {
   };
 
   return (
-    <div className="w-full xl:max-w-2xl 2xl:max-w-3xl xl:mx-auto space-y-6">
+    <>
+    <div className={`w-full xl:max-w-2xl 2xl:max-w-3xl xl:mx-auto space-y-6 ${imprestData ? 'print:hidden' : ''}`}>
       <Card className="border-slate-200 shadow-sm">
         <CardHeader className="text-center pb-4 flex flex-col items-center">
           <img
@@ -69,8 +107,20 @@ function SubmissionSuccessContent() {
               </div>
             </div>
 
-            <Button onClick={handlePrint} className="w-full bg-indigo-700 hover:bg-indigo-800 text-xs font-semibold">
-              <Printer className="w-4 h-4 mr-2" /> Print Official Form for Physical Endorsement
+            <Button
+              onClick={handlePrint}
+              disabled={isImprest && isLoadingSubmission}
+              className="w-full bg-indigo-700 hover:bg-indigo-800 text-xs font-semibold"
+            >
+              {isImprest && isLoadingSubmission ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Preparing Printable Form...
+                </>
+              ) : (
+                <>
+                  <Printer className="w-4 h-4 mr-2" /> Print Official Form for Physical Endorsement
+                </>
+              )}
             </Button>
           </div>
 
@@ -129,6 +179,8 @@ function SubmissionSuccessContent() {
         </CardContent>
       </Card>
     </div>
+    {imprestData && <ImprestPrintableDocument data={imprestData} />}
+    </>
   );
 }
 

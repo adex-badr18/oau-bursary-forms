@@ -11,6 +11,11 @@ import type { FormSubmission } from '@/types';
 import { ArrowLeft, Calendar, User, Building2, FileText, Printer, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { PrintableFormHeader } from '@/components/shared/PrintableFormHeader';
+import {
+  ImprestDetailsTables,
+  ImprestPrintableDocument,
+  buildImprestPrintableData,
+} from '@/components/forms/ImprestPrintableDocument';
 import { getPortalRoutes } from '@/lib/utils';
 
 const statusColors: Record<string, string> = {
@@ -92,8 +97,12 @@ export function MySubmissionDetailView({ backPath }: MySubmissionDetailViewProps
     submission.formattedFundCentreCode ||
     (submission.fundCode && submission.centreCode ? `${submission.fundCode}-${submission.centreCode}` : '01-694');
 
+  const isImprest = submission.formType === 'imprest-holder';
+  const imprestData = isImprest ? buildImprestPrintableData(submission) : null;
+
   return (
-    <div className="w-full 2xl:max-w-5xl 2xl:mx-auto space-y-6 print:space-y-4 print:p-0">
+    <>
+    <div className={`w-full 2xl:max-w-5xl 2xl:mx-auto space-y-6 print:space-y-4 print:p-0 ${isImprest ? 'print:hidden' : ''}`}>
       <div className="no-print flex items-center justify-between">
         <Link
           href={resolvedBackPath}
@@ -207,20 +216,22 @@ export function MySubmissionDetailView({ backPath }: MySubmissionDetailViewProps
             <CardContent className="pt-4">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                 <div>
-                  <span className="text-gray-500 block">Staff ID</span>
-                  <span className="font-mono font-semibold">{snapshot.staffId}</span>
+                  <span className="text-gray-500 block">Staff Code</span>
+                  <span className="font-mono font-semibold">{snapshot.staffCode || snapshot.staffId}</span>
                 </div>
                 <div>
-                  <span className="text-gray-500 block">NIN</span>
-                  <span className="font-mono">{snapshot.nin}</span>
+                  <span className="text-gray-500 block">Faculty / Dept</span>
+                  <span className="font-medium">{snapshot.faculty || snapshot.department}</span>
                 </div>
                 <div>
                   <span className="text-gray-500 block">Designation</span>
                   <span className="font-medium">{snapshot.designation}</span>
                 </div>
                 <div>
-                  <span className="text-gray-500 block">Salary Grade</span>
-                  <span>{snapshot.salaryGrade} (St. {snapshot.salaryStep})</span>
+                  <span className="text-gray-500 block">Grade / Step</span>
+                  <span>
+                    {snapshot.grade ? `GL ${snapshot.grade} (Step ${snapshot.step || '—'})` : `${snapshot.salaryGrade || '—'}`}
+                  </span>
                 </div>
               </div>
             </CardContent>
@@ -233,6 +244,10 @@ export function MySubmissionDetailView({ backPath }: MySubmissionDetailViewProps
             <CardTitle>Section B: Request Details & Accounting Breakdown</CardTitle>
           </CardHeader>
           <CardContent>
+            {isImprest && imprestData ? (
+              <ImprestDetailsTables data={imprestData} />
+            ) : (
+            <>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {Object.entries(submission.formData || {}).map(([key, value]) => {
                 if (key === 'items' || key === 'expenditures') return null;
@@ -273,6 +288,8 @@ export function MySubmissionDetailView({ backPath }: MySubmissionDetailViewProps
                 </div>
               </div>
             )}
+            </>
+            )}
           </CardContent>
         </Card>
 
@@ -303,6 +320,8 @@ export function MySubmissionDetailView({ backPath }: MySubmissionDetailViewProps
         </Card>
       </div>
     </div>
+    {isImprest && imprestData && <ImprestPrintableDocument data={imprestData} />}
+    </>
   );
 }
 

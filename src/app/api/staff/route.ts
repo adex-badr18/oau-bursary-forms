@@ -5,19 +5,27 @@ import { staffRepository, hashPassword, auditLogRepository } from '@/lib/server/
 import type { StaffProfile } from '@/types';
 
 const createStaffSchema = z.object({
-  title: z.enum(['Prof.', 'Dr.', 'Mr.', 'Mrs.', 'Ms.', 'Engr.', 'Pharm.', 'Arch.']),
-  firstName: z.string().min(1),
-  lastName: z.string().min(1),
-  middleName: z.string().optional(),
-  staffId: z.string().min(1),
+  title: z.string().min(1),
+  staffName: z.string().min(1),
+  staffCode: z.string().min(1),
   email: z.string().email().regex(/^[a-zA-Z0-9._%+-]+@oauife\.edu\.ng$/, 'Must be an @oauife.edu.ng email'),
-  phone: z.string().min(1),
+  phoneNumber: z.string().min(1),
   designation: z.string().min(1),
-  nin: z.string().length(11, 'NIN must be exactly 11 digits').regex(/^\d+$/),
-  salaryType: z.enum(['CONTISS', 'CONUASS', 'CONMESS', 'CONPASS', 'CONTOPS', 'CONRAISS']),
-  salaryGrade: z.string().min(1),
-  salaryLevel: z.string().min(1),
-  salaryStep: z.string().min(1),
+  sex: z.string().default('Male'),
+  grade: z.string().min(1),
+  step: z.string().min(1),
+  dateOfBirth: z.string().default(''),
+  payrollStatus: z.string().default('Active'),
+  faculty: z.string().default(''),
+  dept: z.string().default(''),
+  employeeCat: z.string().default('SENIOR STAFF'),
+  dateOfEmp: z.string().default(''),
+  dateOfAssum: z.string().default(''),
+  appStatus: z.string().default('PERMANENT'),
+  terminalDate: z.string().default(''),
+  bankName: z.string().default(''),
+  accountNo: z.string().default(''),
+  salaryGroup: z.string().default('MAIN CAMPUS'),
   orgUnitId: z.string().min(1),
   role: z.enum(['superadmin', 'staff', 'bursary']).default('staff'),
   bursaryUnit: z.enum(['Audit', 'Expenditure', 'Treasury', 'Advances', 'Final Accounts']).optional(),
@@ -55,13 +63,15 @@ export async function POST(request: NextRequest) {
   // Check duplicates
   const existing = await staffRepository.findByEmail(staffData.email);
   if (existing) return apiError(`Email ${staffData.email} already exists`, 409);
-  const existingId = await staffRepository.findByStaffId(staffData.staffId);
-  if (existingId) return apiError(`Staff ID ${staffData.staffId} already exists`, 409);
+  const existingId = await staffRepository.findByStaffId(staffData.staffCode);
+  if (existingId) return apiError(`Staff Code ${staffData.staffCode} already exists`, 409);
 
-  const fullName = [staffData.title, staffData.firstName, staffData.middleName, staffData.lastName].filter(Boolean).join(' ');
+  const fullName = `${staffData.title} ${staffData.staffName}`.trim();
 
   const newStaff = await staffRepository.create({
     ...staffData,
+    staffId: staffData.staffCode,
+    phone: staffData.phoneNumber,
     fullName,
     passwordHash: hashPassword(password),
     mustChangePassword: true,
@@ -75,7 +85,7 @@ export async function POST(request: NextRequest) {
     action: 'STAFF_REGISTERED',
     entityType: 'staff',
     entityId: newStaff.id,
-    details: `Registered new staff: ${fullName} (${staffData.staffId})`,
+    details: `Registered new staff: ${fullName} (${staffData.staffCode})`,
     ipAddress: request.headers.get('x-forwarded-for') ?? '127.0.0.1',
   });
 

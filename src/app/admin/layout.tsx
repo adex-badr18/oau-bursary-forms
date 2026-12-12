@@ -85,7 +85,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </Button>
       </div>
 
-      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+      <nav className="flex-1 p-3 space-y-1 overflow-hidden">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.path || (item.path !== '/admin' && pathname.startsWith(item.path));
@@ -138,7 +138,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <ProtectedRoute allowedRoles={['superadmin']}>
-      <div className="h-screen w-full flex overflow-hidden bg-slate-50 print:h-auto print:overflow-visible print:bg-white">
+      <div className="fixed inset-0 w-full flex overflow-hidden bg-slate-50 print:static print:inset-auto print:h-auto print:overflow-visible print:bg-white">
         {/* Desktop Sidebar: full viewport height, non-scrolling with page */}
         <aside
           className={`hidden md:flex flex-col shrink-0 h-full border-r border-slate-200 transition-all duration-300 overflow-hidden print:hidden no-print ${

@@ -90,44 +90,45 @@ export async function POST(request: NextRequest) {
   let centreCode: string;
 
   if (staff) {
-    const orgUnit = await orgUnitRepository.findById(staff.orgUnitId);
-    departmentName = orgUnit?.name || 'Central Administration';
-    departmentId = orgUnit?.id || 'org-bursary-dir';
+    const selectedOrgUnitId = typeof formData?.orgUnitId === 'string' && formData.orgUnitId ? formData.orgUnitId : staff.orgUnitId;
+    const orgUnit = await orgUnitRepository.findById(selectedOrgUnitId);
+    departmentName = orgUnit?.name || staff.dept || 'Central Administration';
+    departmentId = orgUnit?.id || selectedOrgUnitId || 'org-bursary-dir';
     centreCode = orgUnit?.centreCode || '160';
 
     snapshot = {
       staffId: staff.staffId,
+      staffCode: staff.staffCode,
       title: staff.title,
       fullName: staff.fullName,
       designation: staff.designation,
-      nin: staff.nin,
-      phone: staff.phone,
+      phone: staff.phoneNumber || staff.phone,
       email: staff.email,
-      salaryType: staff.salaryType,
-      salaryGrade: staff.salaryGrade,
-      salaryLevel: staff.salaryLevel,
-      salaryStep: staff.salaryStep,
+      grade: staff.grade,
+      step: staff.step,
+      faculty: staff.faculty,
+      dept: staff.dept,
+      bankName: staff.bankName,
+      accountNo: staff.accountNo,
       department: departmentName,
       departmentId,
       centreCode,
     };
   } else {
-    departmentName = session.role === 'bursary' ? 'Bursary Directorate' : 'Central Administration';
-    departmentId = 'org-bursary-dir';
-    centreCode = '160';
+    const selectedOrgUnitId = typeof formData?.orgUnitId === 'string' && formData.orgUnitId ? formData.orgUnitId : session.orgUnitId;
+    const orgUnit = selectedOrgUnitId ? await orgUnitRepository.findById(selectedOrgUnitId) : null;
+    departmentName = orgUnit?.name || (session.role === 'bursary' ? 'Bursary Directorate' : 'Central Administration');
+    departmentId = orgUnit?.id || 'org-bursary-dir';
+    centreCode = orgUnit?.centreCode || '160';
 
     snapshot = {
       staffId: session.staffId || 'ADMIN-001',
+      staffCode: session.staffId || 'ADMIN-001',
       title: 'Mr.',
       fullName: session.fullName || 'Authorized Staff',
       designation: session.role === 'superadmin' ? 'System Administrator' : 'Bursary Officer',
-      nin: '00000000000',
       phone: '08000000000',
       email: submittedByEmail || session.email,
-      salaryType: 'CONTISS',
-      salaryGrade: 'CONTISS 13',
-      salaryLevel: '13',
-      salaryStep: '01',
       department: departmentName,
       departmentId,
       centreCode,

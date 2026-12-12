@@ -205,7 +205,7 @@ export default function CashAdvanceForm() {
                 </span>
               </div>
               <p className="text-emerald-800">
-                Staff ID: <strong>{profile.staff.staffId}</strong> | NIN: <strong>{profile.staff.nin}</strong> | Salary: <strong>{profile.staff.salaryGrade} (St. {profile.staff.salaryStep})</strong>
+                Staff Code: <strong>{profile.staff.staffCode || profile.staff.staffId}</strong> | Grade/Step: <strong>GL {profile.staff.grade} (Step {profile.staff.step})</strong>
               </p>
             </div>
           )}

@@ -29,6 +29,11 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { PrintableFormHeader } from '@/components/shared/PrintableFormHeader';
+import {
+  ImprestDetailsTables,
+  ImprestPrintableDocument,
+  buildImprestPrintableData,
+} from '@/components/forms/ImprestPrintableDocument';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from 'sonner';
 import type { FormSubmission, SubmissionStatus } from '@/types';
@@ -202,8 +207,12 @@ export default function BursarySubmissionDetailPage() {
   const staffName = submission.submittedByName || submission.applicantName || 'Delegated Staff';
   const fundCentreCode = submission.formattedFundCentreCode || (submission.fundCode && submission.centreCode ? `${submission.fundCode}-${submission.centreCode}` : '01-694');
 
+  const isImprest = submission.formType === 'imprest-holder';
+  const imprestData = isImprest ? buildImprestPrintableData(submission) : null;
+
   return (
-    <div className="w-full 2xl:max-w-6xl 2xl:mx-auto space-y-6 print:space-y-4 print:p-0">
+    <>
+    <div className={`w-full 2xl:max-w-6xl 2xl:mx-auto space-y-6 print:space-y-4 print:p-0 ${isImprest ? 'print:hidden' : ''}`}>
       {/* Top Nav Breadcrumb */}
       <div className="no-print flex items-center justify-between">
         <Link
@@ -248,8 +257,8 @@ export default function BursarySubmissionDetailPage() {
                     <span className="font-semibold text-slate-900">{snapshot?.fullName || staffName}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Payroll Staff ID:</span>
-                    <span className="font-mono font-semibold text-slate-900">{snapshot?.staffId || submission.submittedByStaffId || '—'}</span>
+                    <span className="text-slate-500 block">Staff Code:</span>
+                    <span className="font-mono font-semibold text-slate-900">{snapshot?.staffCode || snapshot?.staffId || submission.submittedByStaffId || '—'}</span>
                   </div>
                   <div>
                     <span className="text-slate-500 block">Institutional Email:</span>
@@ -260,13 +269,13 @@ export default function BursarySubmissionDetailPage() {
                     <span className="font-medium text-slate-800">{snapshot?.designation || '—'}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">National Identity No. (NIN):</span>
-                    <span className="font-mono text-slate-800">{snapshot?.nin || '—'}</span>
+                    <span className="text-slate-500 block">Faculty / Dept:</span>
+                    <span className="font-medium text-slate-800">{snapshot?.faculty || submission.department || '—'}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Salary Classification:</span>
+                    <span className="text-slate-500 block">Grade / Step:</span>
                     <span className="font-medium text-slate-800">
-                      {snapshot?.salaryType} {snapshot?.salaryGrade} (Level {snapshot?.salaryLevel}, Step {snapshot?.salaryStep})
+                      {snapshot?.grade ? `GL ${snapshot.grade} (Step ${snapshot.step || '—'})` : `${snapshot?.salaryGrade || '—'}`}
                     </span>
                   </div>
                   <div>
@@ -285,6 +294,9 @@ export default function BursarySubmissionDetailPage() {
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
                   Section B: Request Breakdown & Expense Code Details
                 </h3>
+                {isImprest && imprestData ? (
+                  <ImprestDetailsTables data={imprestData} compact />
+                ) : (
                 <div className="space-y-3">
                   {Object.entries(submission.formData || {}).map(([key, value]) => {
                     if (key === 'items' || key === 'expenditures') return null;
@@ -321,6 +333,7 @@ export default function BursarySubmissionDetailPage() {
                     </div>
                   )}
                 </div>
+                )}
               </div>
 
               {/* Section C: Formal Physical Endorsements & Stamps */}
@@ -519,5 +532,7 @@ export default function BursarySubmissionDetailPage() {
         </div>
       </div>
     </div>
+    {isImprest && imprestData && <ImprestPrintableDocument data={imprestData} />}
+    </>
   );
 }

@@ -92,7 +92,7 @@ export default function BursaryDashboardLayout({
         </Button>
       </div>
 
-      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+      <nav className="flex-1 p-3 space-y-1 overflow-hidden">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.path || (item.path !== '/bursary/dashboard' && pathname.startsWith(item.path));
@@ -145,7 +145,7 @@ export default function BursaryDashboardLayout({
 
   return (
     <ProtectedRoute allowedRole="bursary">
-      <div className="h-screen w-full flex overflow-hidden bg-gray-50 print:h-auto print:overflow-visible print:bg-white">
+      <div className="fixed inset-0 w-full flex overflow-hidden bg-gray-50 print:static print:inset-auto print:h-auto print:overflow-visible print:bg-white">
         {/* Desktop Sidebar: locked to viewport height, never scrolls with page */}
         <aside
           className={`hidden md:flex flex-col shrink-0 h-full border-r border-gray-200 bg-white transition-all duration-300 overflow-hidden print:hidden no-print ${

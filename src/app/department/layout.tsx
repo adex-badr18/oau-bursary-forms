@@ -79,7 +79,7 @@ export default function DepartmentDashboardLayout({
         </Button>
       </div>
 
-      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+      <nav className="flex-1 p-3 space-y-1 overflow-hidden">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive =
@@ -135,7 +135,7 @@ export default function DepartmentDashboardLayout({
 
   return (
     <ProtectedRoute allowedRoles={['department', 'staff', 'bursary', 'superadmin']}>
-      <div className="h-screen w-full flex overflow-hidden bg-slate-50 print:h-auto print:overflow-visible print:bg-white">
+      <div className="fixed inset-0 w-full flex overflow-hidden bg-slate-50 print:static print:inset-auto print:h-auto print:overflow-visible print:bg-white">
         {/* Desktop Sidebar: full viewport height, never scrolls with page */}
         <aside
           className={`hidden md:flex flex-col shrink-0 h-full border-r border-slate-200 bg-white transition-all duration-300 overflow-hidden print:hidden no-print ${
