@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { getSession, apiSuccess, apiError } from '@/lib/server/auth';
-import { submissionRepository, staffRepository, orgUnitRepository, auditLogRepository } from '@/lib/server/db';
+import { submissionRepository, staffRepository, orgUnitRepository, auditLogRepository, mockDb } from '@/lib/server/db';
 import type { StaffSnapshot } from '@/types';
 
 const createSubmissionSchema = z.object({
@@ -135,6 +135,13 @@ export async function POST(request: NextRequest) {
     };
   }
 
+  const enrichedFormData = { ...formData };
+  if (formType === 'dlpo') {
+    const existingDlpos = await submissionRepository.listPaginated({ formType: 'dlpo', page: 1, limit: 1 });
+    const seq = mockDb.nextSequence('dlpo_lp_number', existingDlpos.total + 1);
+    enrichedFormData.lpNumber = String(seq).padStart(7, '0');
+  }
+
   const submission = await submissionRepository.create({
     referenceNumber: generateRefNumber(formType),
     formType,
@@ -147,7 +154,7 @@ export async function POST(request: NextRequest) {
     centreCode,
     formattedFundCentreCode: `${fundCode}-${centreCode}`,
     staffSnapshot: snapshot,
-    formData,
+    formData: enrichedFormData,
     supportingDocuments,
     status: 'Submitted',
     submittedDate: new Date().toISOString(),

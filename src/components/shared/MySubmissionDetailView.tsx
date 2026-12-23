@@ -17,6 +17,12 @@ import {
   ImprestPrintableDocument,
   buildImprestPrintableData,
 } from '@/components/forms/ImprestPrintableDocument';
+import {
+  DLPODetailsTables,
+  DLPOEndorsementBlock,
+  DLPOPrintableDocument,
+  buildDLPOPrintableData,
+} from '@/components/forms/DLPOPrintableDocument';
 import { getPortalRoutes } from '@/lib/utils';
 
 const statusColors: Record<string, string> = {
@@ -99,11 +105,13 @@ export function MySubmissionDetailView({ backPath }: MySubmissionDetailViewProps
     (submission.fundCode && submission.centreCode ? `${submission.fundCode}-${submission.centreCode}` : '01-694');
 
   const isImprest = submission.formType === 'imprest-holder';
+  const isDlpo = submission.formType === 'dlpo';
   const imprestData = isImprest ? buildImprestPrintableData(submission) : null;
+  const dlpoData = isDlpo ? buildDLPOPrintableData(submission) : null;
 
   return (
     <>
-    <div className={`w-full 2xl:max-w-5xl 2xl:mx-auto space-y-6 print:space-y-4 print:p-0 ${isImprest ? 'print:hidden' : ''}`}>
+    <div className={`w-full 2xl:max-w-5xl 2xl:mx-auto space-y-6 print:space-y-4 print:p-0 ${isImprest || isDlpo ? 'print:hidden' : ''}`}>
       <div className="no-print flex items-center justify-between">
         <Link
           href={resolvedBackPath}
@@ -247,6 +255,8 @@ export function MySubmissionDetailView({ backPath }: MySubmissionDetailViewProps
           <CardContent>
             {isImprest && imprestData ? (
               <ImprestDetailsTables data={imprestData} />
+            ) : isDlpo && dlpoData ? (
+              <DLPODetailsTables data={dlpoData} />
             ) : (
             <>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -305,6 +315,12 @@ export function MySubmissionDetailView({ backPath }: MySubmissionDetailViewProps
               />
             </CardContent>
           </Card>
+        ) : isDlpo && dlpoData ? (
+          <Card>
+            <CardContent className="pt-2">
+              <DLPOEndorsementBlock />
+            </CardContent>
+          </Card>
         ) : (
         <Card>
           <CardHeader>
@@ -334,6 +350,7 @@ export function MySubmissionDetailView({ backPath }: MySubmissionDetailViewProps
       </div>
     </div>
     {isImprest && imprestData && <ImprestPrintableDocument data={imprestData} />}
+    {isDlpo && dlpoData && <DLPOPrintableDocument data={dlpoData} />}
     </>
   );
 }
