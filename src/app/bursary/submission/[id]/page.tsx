@@ -35,6 +35,12 @@ import {
   ImprestPrintableDocument,
   buildImprestPrintableData,
 } from '@/components/forms/ImprestPrintableDocument';
+import {
+  DLPODetailsTables,
+  DLPOEndorsementBlock,
+  DLPOPrintableDocument,
+  buildDLPOPrintableData,
+} from '@/components/forms/DLPOPrintableDocument';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from 'sonner';
 import type { FormSubmission, SubmissionStatus } from '@/types';
@@ -209,11 +215,13 @@ export default function BursarySubmissionDetailPage() {
   const fundCentreCode = submission.formattedFundCentreCode || (submission.fundCode && submission.centreCode ? `${submission.fundCode}-${submission.centreCode}` : '01-694');
 
   const isImprest = submission.formType === 'imprest-holder';
+  const isDlpo = submission.formType === 'dlpo';
   const imprestData = isImprest ? buildImprestPrintableData(submission) : null;
+  const dlpoData = isDlpo ? buildDLPOPrintableData(submission) : null;
 
   return (
     <>
-    <div className={`w-full 2xl:max-w-6xl 2xl:mx-auto space-y-6 print:space-y-4 print:p-0 ${isImprest ? 'print:hidden' : ''}`}>
+    <div className={`w-full 2xl:max-w-6xl 2xl:mx-auto space-y-6 print:space-y-4 print:p-0 ${isImprest || isDlpo ? 'print:hidden' : ''}`}>
       {/* Top Nav Breadcrumb */}
       <div className="no-print flex items-center justify-between">
         <Link
@@ -297,6 +305,8 @@ export default function BursarySubmissionDetailPage() {
                 </h3>
                 {isImprest && imprestData ? (
                   <ImprestDetailsTables data={imprestData} compact />
+                ) : isDlpo && dlpoData ? (
+                  <DLPODetailsTables data={dlpoData} />
                 ) : (
                 <div className="space-y-3">
                   {Object.entries(submission.formData || {}).map(([key, value]) => {
@@ -344,6 +354,8 @@ export default function BursarySubmissionDetailPage() {
                   imprestHolderName={imprestData.imprestHolderName}
                   date={imprestData.date}
                 />
+              ) : isDlpo && dlpoData ? (
+                <DLPOEndorsementBlock />
               ) : (
               <div className="pt-2">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
@@ -542,6 +554,7 @@ export default function BursarySubmissionDetailPage() {
       </div>
     </div>
     {isImprest && imprestData && <ImprestPrintableDocument data={imprestData} />}
+    {isDlpo && dlpoData && <DLPOPrintableDocument data={dlpoData} />}
     </>
   );
 }

@@ -12,6 +12,10 @@ import {
   ImprestPrintableDocument,
   buildImprestPrintableData,
 } from '@/components/forms/ImprestPrintableDocument';
+import {
+  DLPOPrintableDocument,
+  buildDLPOPrintableData,
+} from '@/components/forms/DLPOPrintableDocument';
 
 function SubmissionSuccessContent() {
   const pathname = usePathname();
@@ -23,12 +27,14 @@ function SubmissionSuccessContent() {
   const routes = getPortalRoutes(pathname);
   const referenceNumber = refParam || 'CA-2026-0001';
   const isImprest = formType === 'imprest-holder';
+  const isDlpo = formType === 'dlpo';
+  const hasCustomPrintable = isImprest || isDlpo;
 
   const [submission, setSubmission] = useState<FormSubmission | null>(null);
-  const [isLoadingSubmission, setIsLoadingSubmission] = useState(Boolean(isImprest && subId));
+  const [isLoadingSubmission, setIsLoadingSubmission] = useState(Boolean(hasCustomPrintable && subId));
 
   useEffect(() => {
-    if (!isImprest || !subId) {
+    if (!hasCustomPrintable || !subId) {
       setIsLoadingSubmission(false);
       return;
     }
@@ -53,9 +59,10 @@ function SubmissionSuccessContent() {
     return () => {
       isMounted = false;
     };
-  }, [isImprest, subId]);
+  }, [hasCustomPrintable, subId]);
 
   const imprestData = isImprest && submission ? buildImprestPrintableData(submission) : null;
+  const dlpoData = isDlpo && submission ? buildDLPOPrintableData(submission) : null;
 
   const detailsHref = `${routes.mySubmissionDetailBasePath}/${subId}`;
   const trackLabel = 'Track in My Submissions';
@@ -68,7 +75,7 @@ function SubmissionSuccessContent() {
 
   return (
     <>
-    <div className={`w-full xl:max-w-2xl 2xl:max-w-3xl xl:mx-auto space-y-6 ${imprestData ? 'print:hidden' : ''}`}>
+    <div className={`w-full xl:max-w-2xl 2xl:max-w-3xl xl:mx-auto space-y-6 ${imprestData || dlpoData ? 'print:hidden' : ''}`}>
       <Card className="border-slate-200 shadow-sm">
         <CardHeader className="text-center pb-4 flex flex-col items-center">
           <img
@@ -109,10 +116,10 @@ function SubmissionSuccessContent() {
 
             <Button
               onClick={handlePrint}
-              disabled={isImprest && isLoadingSubmission}
+              disabled={hasCustomPrintable && isLoadingSubmission}
               className="w-full bg-indigo-700 hover:bg-indigo-800 text-xs font-semibold"
             >
-              {isImprest && isLoadingSubmission ? (
+              {hasCustomPrintable && isLoadingSubmission ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Preparing Printable Form...
                 </>
@@ -180,6 +187,7 @@ function SubmissionSuccessContent() {
       </Card>
     </div>
     {imprestData && <ImprestPrintableDocument data={imprestData} />}
+    {dlpoData && <DLPOPrintableDocument data={dlpoData} />}
     </>
   );
 }

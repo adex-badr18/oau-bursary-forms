@@ -12,6 +12,7 @@ export interface MockDbSnapshot {
   suppliers: Supplier[];
   submissions: FormSubmission[];
   auditLogs: AuditLog[];
+  sequences?: Record<string, number>;
 }
 
 const DATA_DIR = path.join(process.cwd(), '.data');
@@ -243,14 +244,30 @@ function buildSeedSubmissions(staff: StaffProfile[], orgUnits: OrgUnit[], fundCo
       centreCode: cscUnit.centreCode, formattedFundCentreCode: `${fundCode04.code}-${cscUnit.centreCode}`,
       staffSnapshot: snap(cscStaff, cscUnit),
       formData: {
-        supplier: 'Spectranet Communications Ltd.',
-        supplierAddress: '14 Awolowo Road, Ikoyi, Lagos',
+        lpNumber: '0000001',
+        supplierName: 'ANCHOR PRINT LIMITED',
+        supplierCode: '2A004',
+        supplierAddress: '45, SALVATION ARMY ROAD, EKOTEDO, IBADAN, OYO STATE',
+        supplierEmail: 'anchor.print.limited@contractors.ng',
+        supplierPhone: '08010001373',
+        supplierTin: '10003571-0001',
+        bankNameAddress: 'First Bank of Nigeria Plc — OAU Campus Branch, Ile-Ife, Osun State',
+        accountNumber: '2001007919',
+        bankSortCode: '011151003',
+        orgUnitId: cscUnit.id,
+        department: cscUnit.name,
+        expectedSupplyMode: 'date',
+        expectedSupplyDate: '2026-11-15',
+        invoiceQuoteDate: '2026-11-01',
+        fundCode: '01',
+        centreCode: cscUnit.centreCode,
+        expenseCode: '2040',
+        expenseDescription: 'Equipment Purchase',
         items: [
-          { description: 'High-performance workstations (Dell Precision 5570)', quantity: 5, unitPrice: 850000, total: 4250000 },
-          { description: 'UPS units (APC 2000VA)', quantity: 5, unitPrice: 120000, total: 600000 },
+          { serialNumber: 1, quantity: 5, itemDescription: 'High-performance workstations (Dell Precision 5570)', rate: 850000, amount: 4250000, remarks: 'With 3-yr warranty' },
+          { serialNumber: 2, quantity: 5, itemDescription: 'UPS units (APC 2000VA)', rate: 120000, amount: 600000, remarks: '' },
         ],
-        totalAmount: 4850000, deliveryDate: '2026-11-15',
-        expenseCode: '2040', expenseDescription: 'Equipment Purchase',
+        totalAmount: 4850000,
       },
       supportingDocuments: [], status: 'Submitted', submittedDate: '2026-11-05T13:45:00.000Z',
     },
@@ -293,7 +310,7 @@ class MockDbStore {
     const staff = buildSeedStaff(orgUnits);
     const submissions = buildSeedSubmissions(staff, orgUnits, fundCodes);
 
-    this.db = { staff, orgUnits, fundCodes, expenseCodes, suppliers, submissions, auditLogs: [] };
+    this.db = { staff, orgUnits, fundCodes, expenseCodes, suppliers, submissions, auditLogs: [], sequences: { dlpo_lp_number: 1 } };
     this.persist();
   }
 
@@ -317,6 +334,16 @@ class MockDbStore {
 
   now(): string {
     return now();
+  }
+
+  nextSequence(key: string, minStart = 1): number {
+    this.load();
+    if (!this.db.sequences) this.db.sequences = {};
+    const current = this.db.sequences[key] ?? minStart - 1;
+    const next = Math.max(current + 1, minStart);
+    this.db.sequences[key] = next;
+    this.persist();
+    return next;
   }
 }
 
